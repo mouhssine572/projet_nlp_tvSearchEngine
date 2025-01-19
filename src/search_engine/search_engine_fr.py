@@ -32,7 +32,7 @@ def rechercher_series(query):
     query_keywords = preprocess_text(query)
 
     # Effectuer la recherche dans txtai
-    results = embeddings.search(query, 20)  # Limite à 20 résultats
+    results = embeddings.search(query, 128)
 
     # Créer une liste des séries avec leurs scores
     scored_results = []
@@ -44,7 +44,7 @@ def rechercher_series(query):
         serie_keywords = preprocess_text(rows[result[0]][1])  # Mots-clés de la série
         
         # Calculer un bonus basé sur la présence des mots-clés dans la série
-        bonus = len(query_keywords.intersection(serie_keywords)) * 0.2  # Bonus de 0.2 par mot-clé trouvé
+        bonus = len(query_keywords.intersection(serie_keywords)) * 0.3  # Bonus de 0.2 par mot-clé trouvé
         score += bonus
         
         scored_results.append((serie_nom, score))
@@ -53,7 +53,7 @@ def rechercher_series(query):
     scored_results.sort(key=lambda x: x[1], reverse=True)
 
     # Ne conserver que les 3 meilleures séries
-    top_3_results = scored_results[:128]
+    top_3_results = scored_results[:3]
 
     # Afficher les 3 meilleures séries
     print(f"Query: {query}")

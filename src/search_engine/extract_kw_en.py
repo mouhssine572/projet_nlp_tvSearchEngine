@@ -38,7 +38,7 @@ X = vectorizer.fit_transform(corpus_all)
 terms = vectorizer.get_feature_names_out()
 
 # Trouver les 100 mots les plus pertinents pour chaque document
-top_k = 5000  # Nombre de mots-clés à récupérer
+top_k = 1000  # Nombre de mots-clés à récupérer
 series_top_terms = {}
 
 for doc_idx, row in enumerate(X.toarray()):
