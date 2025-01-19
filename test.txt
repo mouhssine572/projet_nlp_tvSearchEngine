@@ -1,0 +1,14 @@
+Mouhssine Bairoune & Le Duc Huy S5 BUT3
+
+Pour le calcul des pertinence des mots clés on a commencé par la méthode TF-IDF, mais cela présentait un problème majeur, la mots inexistant dans le corpus des sous-titres ne seront pas traités.
+
+Un autre alternative se présente, Hugging Face.
+
+Hugging Face présente plusieurs modèles pré-entrainé pour les problèmes NLP. Deux modèles ce presentent pour calculer un score de pertinence dans notre cas: camembert-base (pour le français) et bert-base-uncased (pour l'anglais).
+
+les modele hugging face ont marché, mais il exsite encore des défis à remonter, notamment :
+	comment traiter plusieurs mots clé en meme temps ?
+	comment traiter des mots clé de langues différentes ?
+	comment diminuer le temps de traitement ?
+
+Je ne suis pas très sur de ma base de données, c'est pour cela que je pense à la nettoyer encore plus
