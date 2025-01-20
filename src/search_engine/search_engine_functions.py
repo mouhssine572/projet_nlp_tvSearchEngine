@@ -16,7 +16,7 @@ def index_subtitles(embeddings, rows):
     embeddings.index((i, text, None) for i, text in enumerate(data))
 
 # Fonction principale pour orchestrer le processus
-def process_subtitles_with_embeddings(db_path):
+def process_subtitles_with_embeddings(db_path, name_column, subtitle_column):
     # Initialiser les embeddings
     embeddings = initialize_embeddings()
     
@@ -25,7 +25,7 @@ def process_subtitles_with_embeddings(db_path):
     cursor = conn.cursor()
     
     # Récupérer les données des séries
-    rows = utile.fetch_series_data(cursor)
+    rows = utile.fetch_series_data(cursor, name_column, subtitle_column)
     print(f"{len(rows)} séries récupérées depuis la base de données.")
     
     # Indexer les sous-titres dans txtai
@@ -38,9 +38,9 @@ def process_subtitles_with_embeddings(db_path):
     return embeddings, rows  # Retourne les embeddings et les données des séries
 
 # Fonction de recherche avec une requête en français
-def rechercher_series(query, db_path):
+def rechercher_series(query, db_path, name_column, subtitle_column):
     # Initialiser les embeddings et charger les données
-    embeddings, rows = process_subtitles_with_embeddings(db_path)
+    embeddings, rows = process_subtitles_with_embeddings(db_path, name_column, subtitle_column)
 
     # Pré-traiter la requête pour extraire les mots-clés
     query_keywords = preprocess_text(query)
