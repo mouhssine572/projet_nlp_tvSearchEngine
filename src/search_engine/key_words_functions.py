@@ -12,7 +12,7 @@ def download_stopwords(language):
     return stopwords.words(language)
 
 # Fonction pour calculer les scores TF-IDF et récupérer les termes pertinents
-def compute_tfidf(corpus, stop_words, top_k=1000, max_df=0.95, min_df=1):
+def compute_tfidf(corpus, stop_words, top_k, max_df=0.95, min_df=1):
     vectorizer = TfidfVectorizer(stop_words=stop_words, max_df=max_df, min_df=min_df)
     X = vectorizer.fit_transform(corpus)
     terms = vectorizer.get_feature_names_out()
