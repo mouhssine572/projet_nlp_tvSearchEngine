@@ -1,6 +1,11 @@
+import sys
+import os
 import pytest
-from src.search_engine.key_words_functions import compute_tfidf
 
+# Ajout du répertoire 'src' au PYTHONPATH pour que Python puisse trouver les modules dans 'src/'
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../src')))
+
+from search_engine.key_words_functions import compute_tfidf
 
 # Exemple de corpus et stop words pour les tests
 corpus = [
@@ -10,7 +15,6 @@ corpus = [
 stop_words = ["this", "is", "a"]
 
 top_k = 2
-
 
 def test_compute_tfidf():
     """
@@ -28,3 +32,6 @@ def test_compute_tfidf():
     assert "machine" in result[0]
     assert "deep" in result[1]
 
+
+def test_logic():
+    assert 1+1 == 2

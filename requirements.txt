@@ -1,0 +1,9 @@
+pysrt
+charset-normalizer
+nltk
+langdetect
+chardet
+scikit-learn
+numpy
+txtai
+pytest
