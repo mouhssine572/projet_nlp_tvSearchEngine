@@ -1,75 +1,67 @@
-from sklearn.feature_extraction.text import TfidfVectorizer
-import numpy as np
+import txtai
 import sqlite3
-from nltk.corpus import stopwords
-import nltk
+from fastapi import HTTPException
 
-# Télécharger les stopwords français si nécessaire
-nltk.download('stopwords')
-french_stop_words = stopwords.words('french')
+# Initialize the txtai embeddings instance
+embeddings = txtai.embeddings.Embeddings()
 
-
-# Initialisation
-corpus_all = []
-series_names = []  # Pour stocker les noms des séries
-
-# Chemin vers la base de données
-bdd_path = '../../data/subtitleData.db'
-conn = sqlite3.connect(bdd_path)
+# Connect to the SQLite database
+conn = sqlite3.connect('D://xampp//htdocs//sae//src//subtitleData.db')
 cursor = conn.cursor()
 
-# Récupérer les sous-titres en français pour chaque série
-cursor.execute("SELECT serie_nom, serie_sub_fr FROM series")
+# Fetch series data (names and keywords)
+cursor.execute("SELECT serie_nom, serie_kw_fr FROM series;")
 rows = cursor.fetchall()
 
+# Index the data in txtai (using series as identifiers)
+data = []
 for row in rows:
-    serie_nom, corpus_serie = row
-    series_names.append(serie_nom)  # Ajouter le nom de la série
-    corpus_all.append(corpus_serie)  # Ajouter le corpus de la série
+    serie_nom, serie_kw_fr = row
+    data.append(serie_kw_fr)
 
-# Fin du chronométrage de la création du corpus
-print(f"Corpus chargé avec {len(corpus_all)} séries.")
+embeddings.index((i, text, None) for i, text in enumerate(data))
 
-# Initialiser et ajuster le TF-IDF
-vectorizer = TfidfVectorizer(stop_words=french_stop_words, max_df=0.95, min_df=1)
-X = vectorizer.fit_transform(corpus_all)
+# Function to preprocess query text
+def preprocess_text(text):
+    return set(text.lower().split(', '))  # Convert the keyword string into a set
 
-# Obtenir les noms des termes (mots)
-terms = vectorizer.get_feature_names_out()
+# Function to search for series
+async def rechercher_series(query: str):
+    try:
+        # Preprocess the query for keyword extraction
+        query_keywords = preprocess_text(query)
 
-# Trouver les 100 mots les plus pertinents pour chaque document
-top_k = 1000  # Nombre de mots-clés à récupérer
-series_top_terms = {}
+        # Perform the search in txtai
+        results = embeddings.search(query, 128)
 
-for doc_idx, row in enumerate(X.toarray()):
-    # Obtenir les indices triés par score décroissant
-    top_indices = np.argsort(row)[::-1][:top_k]
-    
-    # Récupérer les mots correspondants
-    top_terms = [terms[i] for i in top_indices]
-    
-    # Nom de la série
-    serie_name = series_names[doc_idx]
-    
-    # Ajouter les mots-clés au dictionnaire
-    series_top_terms[serie_name] = ", ".join(top_terms)  # Chaîne séparée par des virgules
+        # Create a list of series with their scores
+        scored_results = []
+        for result in results:
+            serie_nom = rows[result[0]][0]  # Series name
+            score = result[1]
 
-# Ajouter une colonne pour les mots-clés dans la table "series"
-try:
-    cursor.execute("ALTER TABLE series ADD serie_kw_fr TEXT;")
-    print("Colonne 'serie_kw_fr' ajoutée à la table 'series'.")
-except sqlite3.OperationalError:
-    print("La colonne 'serie_kw_fr' existe déjà.")
+            # Extract keywords from the series
+            serie_keywords = preprocess_text(rows[result[0]][1])  # Series keywords
 
-# Mettre à jour les mots-clés pour chaque série dans la base de données
-for serie_name, keywords in series_top_terms.items():
-    cursor.execute("""
-        UPDATE series
-        SET serie_kw_fr = ?
-        WHERE serie_nom = ?;
-    """, (keywords, serie_name))
+            # Add a bonus based on matching keywords
+            bonus = len(query_keywords.intersection(serie_keywords)) * 0.3  # 0.3 bonus per matching keyword
+            score += bonus
 
-# Enregistrer les modifications et fermer la connexion
-conn.commit()
+            scored_results.append((serie_nom, score))
+
+        # Sort results by score in descending order
+        scored_results.sort(key=lambda x: x[1], reverse=True)
+
+        # Return the top 3 series
+        return scored_results[:3]
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error during search: {e}")
+
+# Example API-friendly structure for FastAPI usage
+async def handle_search_api(query: str):
+    results = await rechercher_series(query)
+    return {"query": query, "results": [{"serie": r[0], "score": round(r[1], 4)} for r in results]}
+
+# Close the database connection when the script ends
 conn.close()
-

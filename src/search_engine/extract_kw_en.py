@@ -14,7 +14,7 @@ corpus_all = []
 series_names = []  # Pour stocker les noms des séries
 
 # Chemin vers la base de données
-bdd_path = '../../data/subtitleData.db'
+bdd_path = 'D:\\xampp\\htdocs\\sae\\src\\subtitleData.db'
 conn = sqlite3.connect(bdd_path)
 cursor = conn.cursor()
 

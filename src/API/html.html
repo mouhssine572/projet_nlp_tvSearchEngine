@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recherche et Recommandations de Séries</title>
+    <script src="https://unpkg.com/react/umd/react.development.js"></script>
+	<script src="https://unpkg.com/react-dom/umd/react-dom.development.js"></script>
+
+    <script>
+        window.React = React;
+        window.ReactDOM = ReactDOM;
+    </script>
+</head>
+<body>
+    <div id="root"></div>
+    <script>
+        const App = () => {
+            const [searchQuery, setSearchQuery] = React.useState('');
+            const [searchResults, setSearchResults] = React.useState([]);
+            const [recommendations, setRecommendations] = React.useState([]);
+            const [selectedSeries, setSelectedSeries] = React.useState('');
+
+            const handleSearch = async () => {
+                try {
+                    const response = await fetch('http://localhost:8000/search', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ query: searchQuery }),
+                    });
+                    const data = await response.json();
+                    setSearchResults(data.results);
+                } catch (error) {
+                    console.error("Error during search:", error);
+                }
+            };
+
+            const handleRecommendations = async () => {
+                try {
+                    const response = await fetch('http://localhost:8000/recommend', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ serie_name: selectedSeries }),
+                    });
+                    const data = await response.json();
+                    setRecommendations(data.recommendations);
+                } catch (error) {
+                    console.error("Error during recommendations:", error);
+                }
+            };
+
+            return React.createElement('div', null,
+                React.createElement('h1', null, 'Recherche et Recommandations de Séries'),
+                React.createElement('input', {
+                    placeholder: 'Entrez des mots-clés',
+                    value: searchQuery,
+                    onChange: (e) => setSearchQuery(e.target.value),
+                }),
+                React.createElement('button', { onClick: handleSearch }, 'Rechercher'),
+                React.createElement('ul', null,
+                    searchResults.map((result, index) =>
+                        React.createElement('li', { key: index }, result.name)
+                    )
+                ),
+                React.createElement('h2', null, 'Recommandations'),
+                React.createElement('select', {
+                    value: selectedSeries,
+                    onChange: (e) => setSelectedSeries(e.target.value),
+                },
+                    React.createElement('option', { value: '' }, 'Sélectionnez une série'),
+                    searchResults.map((result, index) =>
+                        React.createElement('option', { key: index, value: result.name }, result.name)
+                    )
+                ),
+                React.createElement('button', { onClick: handleRecommendations }, 'Obtenir des recommandations'),
+                React.createElement('ul', null,
+                    recommendations.map((rec, index) =>
+                        React.createElement('li', { key: index }, rec.name)
+                    )
+                )
+            );
+        };
+
+        ReactDOM.render(
+            React.createElement(App),
+            document.getElementById('root')
+        );
+    </script>
+</body>
+</html>

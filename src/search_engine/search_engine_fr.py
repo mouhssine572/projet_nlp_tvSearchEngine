@@ -6,7 +6,7 @@ import sqlite3
 embeddings = txtai.embeddings.Embeddings()
 
 # Connexion à la base de données SQLite
-conn = sqlite3.connect('../../data/subtitleData.db')
+conn = sqlite3.connect('D:\\xampp\\htdocs\\sae\\src\\subtitleData.db')
 cursor = conn.cursor()
 
 # Récupérer les données des séries (sous-titres et noms)

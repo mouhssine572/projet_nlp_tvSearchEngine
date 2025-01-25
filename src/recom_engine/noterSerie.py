@@ -1,0 +1,74 @@
+import sqlite3
+import pandas as pd
+from gensim.models import Word2Vec
+from sklearn.metrics.pairwise import cosine_similarity
+import numpy as np
+
+def connect_to_db():
+    db_path = 'D://xampp//htdocs//sae//src//subtitleData.db'
+    return sqlite3.connect(db_path)
+
+# Function to Print All Series Names
+def print_all_series_names():
+    conn = connect_to_db()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SELECT serie_nom FROM series;")
+        series = cursor.fetchall()
+        return [serie[0] for serie in series]
+    except Exception as e:
+        raise Exception(f"Error fetching series names: {e}")
+    finally:
+        conn.close()
+
+# Ensure 'serie_note' column exists in the database
+def ensure_rating_column():
+    conn = connect_to_db()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("PRAGMA table_info(series);")
+        columns = [col[1] for col in cursor.fetchall()]
+        if 'serie_note' not in columns:
+            cursor.execute("ALTER TABLE series ADD COLUMN serie_note REAL;")
+            conn.commit()
+    except Exception as e:
+        raise Exception(f"Error ensuring column exists: {e}")
+    finally:
+        conn.close()
+
+# Function to Rate a Series
+def rate_series(series_name, rating):
+    if not (1 <= rating <= 10):
+        raise ValueError("Rating must be between 1 and 10.")
+
+    conn = connect_to_db()
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            """
+            UPDATE series
+            SET serie_note = ?
+            WHERE serie_nom = ?
+            """,
+            (rating, series_name)
+        )
+        conn.commit()
+
+        if cursor.rowcount == 0:
+            raise Exception(f"Series '{series_name}' not found in the database.")
+    except Exception as e:
+        raise Exception(f"Error rating series: {e}")
+    finally:
+        conn.close()
+
+# Fetch all rated series
+def fetch_rated_series():
+    conn = connect_to_db()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SELECT serie_nom, serie_note FROM series WHERE serie_note IS NOT NULL;")
+        return {serie: note for serie, note in cursor.fetchall()}
+    except Exception as e:
+        raise Exception(f"Error fetching rated series: {e}")
+    finally:
+        conn.close()
