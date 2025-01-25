@@ -8,7 +8,7 @@ def connect_to_db():
     db_path = 'D://xampp//htdocs//sae//src//subtitleData.db'
     return sqlite3.connect(db_path)
 
-# Function to Print All Series Names
+# obtennir touts les series
 def print_all_series_names():
     conn = connect_to_db()
     cursor = conn.cursor()
@@ -21,7 +21,7 @@ def print_all_series_names():
     finally:
         conn.close()
 
-# Ensure 'serie_note' column exists in the database
+# Check si 'serie_note' col exist et la creer sinon
 def ensure_rating_column():
     conn = connect_to_db()
     cursor = conn.cursor()
@@ -36,8 +36,11 @@ def ensure_rating_column():
     finally:
         conn.close()
 
-# Function to Rate a Series
+# rater un serie
 def rate_series(series_name, rating):
+    # test is serie_note existe
+    ensure_rating_column()
+
     if not (1 <= rating <= 10):
         raise ValueError("Rating must be between 1 and 10.")
 
@@ -61,7 +64,8 @@ def rate_series(series_name, rating):
     finally:
         conn.close()
 
-# Fetch all rated series
+
+# Obtennir touts les series
 def fetch_rated_series():
     conn = connect_to_db()
     cursor = conn.cursor()

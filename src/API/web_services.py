@@ -7,7 +7,7 @@ sys.path.append(os.path.abspath("../search_engine"))
 from search_engine_en import rechercher_series  # or search_engine_fr
 sys.path.append(os.path.abspath("../recom_engine"))
 from prog_recom import recommend_related_series
-from noterSerie import rate_series, fetch_rated_series
+from noterSerie import rate_series, fetch_rated_series, print_all_series_names
 
 app = FastAPI()
 
@@ -26,6 +26,19 @@ class SearchRequest(BaseModel):
 class RateSeriesRequest(BaseModel):
     serie_name: str
     rating: int
+
+
+@app.get("/series-names")
+def get_series_names():
+    """
+    Endpoint to fetch all series names for the dropdown.
+    """
+    try:
+        series_names = print_all_series_names()
+        return {"series": series_names}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching series names: {e}")
+
 
 @app.post("/search")
 async def search_series(request: SearchRequest):
@@ -75,8 +88,10 @@ def get_rated_series():
     Endpoint to fetch all rated series.
     """
     try:
-        rated_series = fetch_rated_series()
-        return {"rated_series": list(rated_series)}
+        rated_series = fetch_rated_series()  # Returns a dictionary {series_name: rating}
+        # Format as a list of objects for the frontend
+        formatted_results = [{"serie": name, "rating": rating} for name, rating in rated_series.items()]
+        return {"rated_series": formatted_results}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error while fetching rated series: {e}")
 
