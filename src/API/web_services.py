@@ -33,22 +33,30 @@ async def search_series(request: SearchRequest):
     Endpoint to search for series based on keywords.
     """
     try:
-        results = await rechercher_series(request.query)
-        return {"results": results}
+        # Call the search function
+        results = await rechercher_series(request.query)  # Assuming results are tuples [(serie_name, score), ...]
+
+        # Format results into objects with named keys
+        formatted_results = [{"serie": result[0], "score": result[1]} for result in results]
+
+        return {"results": formatted_results}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+        
 
 @app.get("/recommend")
 def recommend_series(top_n: int = 10):
-    """
-    Endpoint to provide recommendations.
-    """
+
     try:
+        # Fetch recommendations
         recommendations = recommend_related_series(top_n=top_n)
-        return {"recommendations": recommendations}
+        # Return only the series names
+        series_names = [rec[0] for rec in recommendations]  # Adjust if recommendations is a list of tuples
+        return {"recommendations": series_names}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.post("/rate")
 def rate_a_series(request: RateSeriesRequest):
