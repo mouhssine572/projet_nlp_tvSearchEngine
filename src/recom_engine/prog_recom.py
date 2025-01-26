@@ -7,8 +7,7 @@ import numpy as np
 import pickle
 
 # Connect to the SQLite database
-def connect_to_db():
-    db_path = '../../data/subtitleData.db'
+def connect_to_db(db_path):
     return sqlite3.connect(db_path)
 
 # Load the Hugging Face model and tokenizer
@@ -24,32 +23,40 @@ def get_embedding(text, tokenizer, model):
     return outputs.last_hidden_state.mean(dim=1).squeeze().numpy()
 
 # Precompute embeddings and save to a file
-def precompute_embeddings():
-    conn = connect_to_db()
+def precompute_embeddings(db_path, output_path="precomputed_embeddings.pkl"):
+    """
+    Pré-calcul les embeddings pour les séries et les enregistre dans un fichier.
+
+    Args:
+        db_path (str): Chemin vers la base de données SQLite.
+        output_path (str): Chemin où enregistrer le fichier contenant les embeddings pré-calculés.
+    """
+    conn = connect_to_db(db_path)
     cursor = conn.cursor()
     try:
-        cursor.execute("SELECT serie_nom, serie_sub_en FROM series;")
+        cursor.execute("SELECT serie_nom, serie_kw_fr FROM series;")
         data = cursor.fetchall()
-        df = pd.DataFrame(data, columns=['serie_nom', 'serie_sub_en'])
+        df = pd.DataFrame(data, columns=['serie_nom', 'serie_kw_fr'])
 
         print("Precomputing embeddings...")
-        df['embeddings'] = df['serie_sub_en'].apply(lambda x: get_embedding(x, tokenizer, model) if x else None)
+        df['embeddings'] = df['serie_kw_fr'].apply(lambda x: get_embedding(x, tokenizer, model) if x else None)
 
-        with open("precomputed_embeddings.pkl", "wb") as f:
+        with open(output_path, "wb") as f:
             pickle.dump(df, f)
 
-        print("Embeddings precomputed and saved.")
+        print(f"Embeddings precomputed and saved to {output_path}.")
     except Exception as e:
         raise Exception(f"Error during precomputing: {e}")
     finally:
         conn.close()
 
+
 # Recommend related series
-def recommend_related_series(top_n=10):
-    conn = connect_to_db()
+def recommend_related_series(db_path, embeddings_path = "precomputed_embeddings.pkl", top_n=10):
+    conn = connect_to_db(db_path)
     cursor = conn.cursor()
     try:
-        with open("precomputed_embeddings.pkl", "rb") as f:
+        with open(embeddings_path, "rb") as f:
             df = pickle.load(f)
 
         cursor.execute("SELECT serie_nom, serie_note FROM series;")
@@ -81,3 +88,6 @@ def recommend_related_series(top_n=10):
         raise Exception(f"Error during recommendation: {e}")
     finally:
         conn.close()
+
+db_path = '../../data/subtitleData.db'
+precompute_embeddings(db_path)

@@ -36,7 +36,8 @@ def get_series_names():
     Endpoint to fetch all series names for the dropdown.
     """
     try:
-        series_names = print_all_series_names()
+        db_path = '../../data/subtitleData.db'
+        series_names = print_all_series_names(db_path)
         return {"series": series_names}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error fetching series names: {e}")
@@ -71,7 +72,8 @@ def recommend_series(top_n: int = 10):
 
     try:
         # Fetch recommendations
-        recommendations = recommend_related_series(top_n=top_n)
+        db_path = '../../data/subtitleData.db'
+        recommendations = recommend_related_series(top_n=top_n, db_path)
         # Return only the series names
         series_names = [rec[0] for rec in recommendations]  # Adjust if recommendations is a list of tuples
         return {"recommendations": series_names}
@@ -84,7 +86,8 @@ def rate_a_series(request: RateSeriesRequest):
     Endpoint to rate a series.
     """
     try:
-        rate_series(request.serie_name, request.rating)
+        db_path = '../../data/subtitleData.db'
+        rate_series(request.serie_name, request.rating, db_path)
         return {"message": f"Successfully rated '{request.serie_name}' with a score of {request.rating}."}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error while rating the series: {e}")
@@ -95,7 +98,8 @@ def get_rated_series():
     Endpoint to fetch all rated series.
     """
     try:
-        rated_series = fetch_rated_series()  # Returns a dictionary {series_name: rating}
+        db_path = '../../data/subtitleData.db'
+        rated_series = fetch_rated_series(db_path)  # Returns a dictionary {series_name: rating}
         # Format as a list of objects for the frontend
         formatted_results = [{"serie": name, "rating": rating} for name, rating in rated_series.items()]
         return {"rated_series": formatted_results}

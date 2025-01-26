@@ -4,13 +4,12 @@ from gensim.models import Word2Vec
 from sklearn.metrics.pairwise import cosine_similarity
 import numpy as np
 
-def connect_to_db():
-    db_path = '../../data/subtitleData.db'
+def connect_to_db(db_path):
     return sqlite3.connect(db_path)
 
 # obtennir touts les series
-def print_all_series_names():
-    conn = connect_to_db()
+def print_all_series_names(db_path):
+    conn = connect_to_db(db_path)
     cursor = conn.cursor()
     try:
         cursor.execute("SELECT serie_nom FROM series;")
@@ -22,8 +21,8 @@ def print_all_series_names():
         conn.close()
 
 # Check si 'serie_note' col exist et la creer sinon
-def ensure_rating_column():
-    conn = connect_to_db()
+def ensure_rating_column(db_path):
+    conn = connect_to_db(db_path)
     cursor = conn.cursor()
     try:
         cursor.execute("PRAGMA table_info(series);")
@@ -37,14 +36,14 @@ def ensure_rating_column():
         conn.close()
 
 # rater un serie
-def rate_series(series_name, rating):
+def rate_series(series_name, rating, db_path):
     # test is serie_note existe
-    ensure_rating_column()
+    ensure_rating_column(db_path)
 
     if not (1 <= rating <= 10):
         raise ValueError("Rating must be between 1 and 10.")
 
-    conn = connect_to_db()
+    conn = connect_to_db(db_path)
     cursor = conn.cursor()
     try:
         cursor.execute(
@@ -66,8 +65,8 @@ def rate_series(series_name, rating):
 
 
 # Obtennir touts les series
-def fetch_rated_series():
-    conn = connect_to_db()
+def fetch_rated_series(db_path):
+    conn = connect_to_db(db_path)
     cursor = conn.cursor()
     try:
         cursor.execute("SELECT serie_nom, serie_note FROM series WHERE serie_note IS NOT NULL;")

@@ -10,4 +10,5 @@ pytest
 fastapi
 uvicorn
 colorama
-gensin
+gensim
+pandas
