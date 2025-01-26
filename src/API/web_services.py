@@ -23,6 +23,7 @@ app.add_middleware(
 
 class SearchRequest(BaseModel):
     query: str
+    lang : str
 
 class RateSeriesRequest(BaseModel):
     serie_name: str
@@ -48,8 +49,14 @@ async def search_series(request: SearchRequest):
     """
     try:
         db_path = '../../data/subtitleData.db'
+
+        if request.lang == "fr":
+            keyword_column = 'serie_kw_fr'
+        elif request.lang == "en":
+            keyword_column = 'serie_kw_en'
+            
         # Call the search function
-        results = await rechercher_series(request.query, db_path, 'serie_nom', 'serie_kw_fr')
+        results = await rechercher_series(request.query, db_path, 'serie_nom', keyword_column)
 
         # Format results into objects with named keys
         formatted_results = [{"serie": result[0], "score": result[1]} for result in results]
