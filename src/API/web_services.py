@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware  # Import added here
 from pydantic import BaseModel
 sys.path.append(os.path.abspath("../search_engine"))
-from search_engine_en import rechercher_series  # or search_engine_fr
+from search_engine_functions import rechercher_series  # or search_engine_fr
 sys.path.append(os.path.abspath("../recom_engine"))
 from prog_recom import recommend_related_series
 from noterSerie import rate_series, fetch_rated_series, print_all_series_names
@@ -46,8 +46,9 @@ async def search_series(request: SearchRequest):
     Endpoint to search for series based on keywords.
     """
     try:
+        db_path = '../../data/subtitleData.db'
         # Call the search function
-        results = await rechercher_series(request.query)  # Assuming results are tuples [(serie_name, score), ...]
+        results = await rechercher_series(request.query, db_path, 'serie_nom', 'serie_kw_fr')
 
         # Format results into objects with named keys
         formatted_results = [{"serie": result[0], "score": result[1]} for result in results]
@@ -56,7 +57,6 @@ async def search_series(request: SearchRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-        
 
 @app.get("/recommend")
 def recommend_series(top_n: int = 10):
@@ -69,7 +69,6 @@ def recommend_series(top_n: int = 10):
         return {"recommendations": series_names}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
 
 @app.post("/rate")
 def rate_a_series(request: RateSeriesRequest):

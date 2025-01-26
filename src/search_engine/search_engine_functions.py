@@ -27,11 +27,11 @@ def process_subtitles_with_embeddings(db_path, name_column, subtitle_column):
     
     # Récupérer les données des séries
     rows = utile.fetch_series_data(cursor, name_column, subtitle_column)
-    print(f"{len(rows)} séries récupérées depuis la base de données.")
+    #print(f"{len(rows)} séries récupérées depuis la base de données.")
     
     # Indexer les sous-titres dans txtai
     index_subtitles(embeddings, rows)
-    print("Indexation des sous-titres terminée.")
+    #print("Indexation des sous-titres terminée.")
     
     # Fermer la connexion à la base de données
     conn.close()
@@ -39,39 +39,38 @@ def process_subtitles_with_embeddings(db_path, name_column, subtitle_column):
     return embeddings, rows  # Retourne les embeddings et les données des séries
 
 # Fonction de recherche avec une requête en français
-def rechercher_series(query, db_path, name_column, subtitle_column):
-    # Initialiser les embeddings et charger les données
-    embeddings, rows = process_subtitles_with_embeddings(db_path, name_column, subtitle_column)
+async def rechercher_series(query, db_path, name_column, subtitle_column):
+    try : 
+        # Initialiser les embeddings et charger les données
+        embeddings, rows = process_subtitles_with_embeddings(db_path, name_column, subtitle_column)
 
-    # Pré-traiter la requête pour extraire les mots-clés
-    query_keywords = preprocess_text(query)
+        # Pré-traiter la requête pour extraire les mots-clés
+        query_keywords = preprocess_text(query)
 
-    # Effectuer la recherche dans txtai
-    results = embeddings.search(query, 128)
+        # Effectuer la recherche dans txtai
+        results = embeddings.search(query, 128)
 
-    # Créer une liste des séries avec leurs scores
-    scored_results = []
-    for result in results:
-        serie_nom = rows[result[0]][0]  # Nom de la série
-        score = result[1]
-        
-        # Extraire les mots-clés de la série
-        serie_keywords = preprocess_text(rows[result[0]][1])  # Mots-clés de la série
-        
-        # Calculer un bonus basé sur la présence des mots-clés dans la série
-        bonus = len(query_keywords.intersection(serie_keywords)) * 0.3  # Bonus de 0.3 par mot-clé trouvé
-        score += bonus
-        
-        scored_results.append((serie_nom, score))
+        # Créer une liste des séries avec leurs scores
+        scored_results = []
+        for result in results:
+            serie_nom = rows[result[0]][0]  # Nom de la série
+            score = result[1]
+            
+            # Extraire les mots-clés de la série
+            serie_keywords = preprocess_text(rows[result[0]][1])  # Mots-clés de la série
+            
+            # Calculer un bonus basé sur la présence des mots-clés dans la série
+            bonus = len(query_keywords.intersection(serie_keywords)) * 0.3  # Bonus de 0.3 par mot-clé trouvé
+            score += bonus
+            
+            scored_results.append((serie_nom, score))
 
-    # Trier les résultats par score (du plus haut au plus bas)
-    scored_results.sort(key=lambda x: x[1], reverse=True)
+        # Trier les résultats par score (du plus haut au plus bas)
+        scored_results.sort(key=lambda x: x[1], reverse=True)
 
-    # Ne conserver que les 3 meilleures séries
-    top_3_results = scored_results[:3]
+        # Ne conserver que les 3 meilleures séries
+        top_3_results = scored_results[:3]
 
-    # Afficher les 3 meilleures séries
-    print(f"Query: {query}")
-    print("Top 3 résultats de recherche:")
-    for serie_nom, score in top_3_results:
-        print(f"Série: {serie_nom} | Score de pertinence: {score:.4f}")
+        return top_3_results
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error during search: {e}")

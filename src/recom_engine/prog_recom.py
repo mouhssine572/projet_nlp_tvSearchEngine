@@ -8,7 +8,7 @@ import pickle
 
 # Connect to the SQLite database
 def connect_to_db():
-    db_path = 'D://xampp//htdocs//sae//src//subtitleData.db'
+    db_path = '../../data/subtitleData.db'
     return sqlite3.connect(db_path)
 
 # Load the Hugging Face model and tokenizer

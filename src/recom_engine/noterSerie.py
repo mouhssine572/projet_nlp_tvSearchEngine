@@ -5,7 +5,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 import numpy as np
 
 def connect_to_db():
-    db_path = 'D://xampp//htdocs//sae//src//subtitleData.db'
+    db_path = '../../data/subtitleData.db'
     return sqlite3.connect(db_path)
 
 # obtennir touts les series
