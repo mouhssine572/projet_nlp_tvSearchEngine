@@ -59,10 +59,12 @@ def recommend_related_series(db_path, embeddings_path = "precomputed_embeddings.
         with open(embeddings_path, "rb") as f:
             df = pickle.load(f)
 
+        # Fetch ratings data
         cursor.execute("SELECT serie_nom, serie_note FROM series;")
         ratings_data = cursor.fetchall()
         ratings_df = pd.DataFrame(ratings_data, columns=['serie_nom', 'serie_note'])
 
+        # Merge and process data
         df = pd.merge(df, ratings_df, on='serie_nom', how='left')
         df['serie_note'] = df['serie_note'].fillna(5.0)
 
@@ -74,6 +76,7 @@ def recommend_related_series(db_path, embeddings_path = "precomputed_embeddings.
                     score = similarity * (row_i['serie_note'] / 10)
                     global_recommendations.append((row_j['serie_nom'], score))
 
+        # Remove duplicates and return top recommendations
         global_recommendations = sorted(global_recommendations, key=lambda x: x[1], reverse=True)
         unique_recommendations = []
         seen = set()
@@ -87,7 +90,11 @@ def recommend_related_series(db_path, embeddings_path = "precomputed_embeddings.
     except Exception as e:
         raise Exception(f"Error during recommendation: {e}")
     finally:
+<<<<<<< HEAD
         conn.close()
 
 db_path = '../../data/subtitleData.db'
 precompute_embeddings(db_path)
+=======
+        conn.close()
+>>>>>>> 846a98e768a93afca1d4e0ba4b63f8343b7d0e54
