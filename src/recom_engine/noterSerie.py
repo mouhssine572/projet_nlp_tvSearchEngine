@@ -70,9 +70,17 @@ def fetch_rated_series():
     conn = connect_to_db()
     cursor = conn.cursor()
     try:
+        # Ensure the `serie_note` column exists
+        cursor.execute("PRAGMA table_info(series);")
+        columns = [col[1] for col in cursor.fetchall()]
+        if 'serie_note' not in columns:
+            return "aucun series noter"
+
+        # Fetch rated series
         cursor.execute("SELECT serie_nom, serie_note FROM series WHERE serie_note IS NOT NULL;")
         return {serie: note for serie, note in cursor.fetchall()}
     except Exception as e:
         raise Exception(f"Error fetching rated series: {e}")
     finally:
         conn.close()
+
