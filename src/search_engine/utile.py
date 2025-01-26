@@ -30,8 +30,7 @@ def update_database_with_keywords(conn, cursor, series_names, series_top_terms, 
             UPDATE series
             SET {keyword_column} = ?
             WHERE serie_nom = ?;
-        """, (keywords, serie_name))
-    
+        """, (keywords, serie_name)) 
     conn.commit()
 
 # Fonction pour récupérer les données des séries depuis la base de données

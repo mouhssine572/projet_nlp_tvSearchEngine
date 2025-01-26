@@ -1,9 +1,0 @@
-fastapi          # For the API framework
-uvicorn          # For running the FastAPI server
-txtai            # For AI-powered search and indexing
-nltk             # For natural language processing (lemmatization, tokenization, etc.)
-scikit-learn     # For TF-IDF vectorization
-langdetect       # For language detection
-pysrt            # For parsing and processing subtitle files
-chardet          # For file encoding detection
-colorama         # Enhances CLI output (dependency for some packages like click)

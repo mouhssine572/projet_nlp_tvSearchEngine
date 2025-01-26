@@ -8,6 +8,7 @@ from search_engine_functions import rechercher_series  # or search_engine_fr
 sys.path.append(os.path.abspath("../recom_engine"))
 from prog_recom import recommend_related_series
 from noterSerie import rate_series, fetch_rated_series, print_all_series_names
+sys.path.append(os.path.abspath("../../data"))
 
 app = FastAPI()
 
