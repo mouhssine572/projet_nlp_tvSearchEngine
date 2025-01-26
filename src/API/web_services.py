@@ -1,0 +1,98 @@
+import sys
+import os
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware  # Import added here
+from pydantic import BaseModel
+sys.path.append(os.path.abspath("../search_engine"))
+from search_engine_en import rechercher_series  # or search_engine_fr
+sys.path.append(os.path.abspath("../recom_engine"))
+from prog_recom import recommend_related_series
+from noterSerie import rate_series, fetch_rated_series, print_all_series_names
+
+app = FastAPI()
+
+# Add CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Adjust to specific domains if needed
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+class SearchRequest(BaseModel):
+    query: str
+
+class RateSeriesRequest(BaseModel):
+    serie_name: str
+    rating: int
+
+
+@app.get("/series-names")
+def get_series_names():
+    """
+    Endpoint to fetch all series names for the dropdown.
+    """
+    try:
+        series_names = print_all_series_names()
+        return {"series": series_names}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching series names: {e}")
+
+
+@app.post("/search")
+async def search_series(request: SearchRequest):
+    """
+    Endpoint to search for series based on keywords.
+    """
+    try:
+        # Call the search function
+        results = await rechercher_series(request.query)  # Assuming results are tuples [(serie_name, score), ...]
+
+        # Format results into objects with named keys
+        formatted_results = [{"serie": result[0], "score": result[1]} for result in results]
+
+        return {"results": formatted_results}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+        
+
+@app.get("/recommend")
+def recommend_series(top_n: int = 10):
+
+    try:
+        # Fetch recommendations
+        recommendations = recommend_related_series(top_n=top_n)
+        # Return only the series names
+        series_names = [rec[0] for rec in recommendations]  # Adjust if recommendations is a list of tuples
+        return {"recommendations": series_names}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/rate")
+def rate_a_series(request: RateSeriesRequest):
+    """
+    Endpoint to rate a series.
+    """
+    try:
+        rate_series(request.serie_name, request.rating)
+        return {"message": f"Successfully rated '{request.serie_name}' with a score of {request.rating}."}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error while rating the series: {e}")
+
+@app.get("/rated-series")
+def get_rated_series():
+    """
+    Endpoint to fetch all rated series.
+    """
+    try:
+        rated_series = fetch_rated_series()  # Returns a dictionary {series_name: rating}
+        # Format as a list of objects for the frontend
+        formatted_results = [{"serie": name, "rating": rating} for name, rating in rated_series.items()]
+        return {"rated_series": formatted_results}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error while fetching rated series: {e}")
+
+print(f"FastAPI is running in directory: {os.getcwd()}")

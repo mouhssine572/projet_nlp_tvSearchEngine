@@ -2,6 +2,7 @@ import txtai
 import sqlite3
 import utile
 
+
 # Fonction de pré-traitement de texte pour extraire les mots-clés
 def preprocess_text(text):
     return set(text.lower().split(', '))  # Divise la chaîne de mots-clés en un set
