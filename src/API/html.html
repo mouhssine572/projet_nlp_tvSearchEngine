@@ -19,36 +19,81 @@
             const [searchQuery, setSearchQuery] = React.useState('');
             const [searchResults, setSearchResults] = React.useState([]);
             const [recommendations, setRecommendations] = React.useState([]);
+            const [ratedSeries, setRatedSeries] = React.useState([]);
+            const [seriesList, setSeriesList] = React.useState([]);
             const [selectedSeries, setSelectedSeries] = React.useState('');
-			
-			const handleSearch = async () => {
-                try {
-                    // pour faire marcher avec les espaces
-                    const formattedQuery = searchQuery.replace(/\s+/g, ', ').trim();
+            const [rating, setRating] = React.useState('');
 
-                    const response = await fetch('http://localhost:8000/search', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ query: formattedQuery }),
-                    });
-                    const data = await response.json();
-                    setSearchResults(data.results);
-                } catch (error) {
-                    console.error("Error during search:", error);
-                }
-            };
+            // Fetch the list of all series for the dropdown on component mount
+            React.useEffect(() => {
+                const fetchSeriesList = async () => {
+                    try {
+                        const response = await fetch('http://127.0.0.1:8000/series-names');
+                        const data = await response.json();
+                        setSeriesList(data.series); // Populate the dropdown with series names
+                    } catch (error) {
+                        console.error("Error fetching series list:", error);
+                    }
+                };
+                fetchSeriesList();
+            }, []);
+
+			const handleSearch = async () => {
+				try {
+					// Preprocess the query to insert commas between words
+					const formattedQuery = searchQuery.replace(/\s+/g, ', ').trim();
+
+					// Make the API call with the formatted query
+					const response = await fetch('http://127.0.0.1:8000/search', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ query: formattedQuery }),
+					});
+					const data = await response.json();
+					setSearchResults(data.results);
+				} catch (error) {
+					console.error("Error during search:", error);
+				}
+			};
 
             const handleRecommendations = async () => {
                 try {
-                    const response = await fetch('http://localhost:8000/recommend', {
-                        method: 'POST',
+                    const response = await fetch('http://127.0.0.1:8000/recommend?top_n=5', {
+                        method: 'GET',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ serie_name: selectedSeries }),
                     });
                     const data = await response.json();
                     setRecommendations(data.recommendations);
                 } catch (error) {
                     console.error("Error during recommendations:", error);
+                }
+            };
+
+            const handleRateSeries = async () => {
+                try {
+                    const response = await fetch('http://127.0.0.1:8000/rate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ serie_name: selectedSeries, rating: parseInt(rating) }),
+                    });
+                    const data = await response.json();
+                    alert(data.message);
+                } catch (error) {
+                    console.error("Error during rating:", error);
+                }
+            };
+
+            const fetchRatedSeries = async () => {
+                try {
+                    const response = await fetch('http://127.0.0.1:8000/rated-series', {
+                        method: 'GET',
+                        headers: { 'Content-Type': 'application/json' },
+                    });
+                    const data = await response.json();
+                    console.log("Rated Series API Response:", data); // Debug log
+                    setRatedSeries(data.rated_series); // Expecting an array
+                } catch (error) {
+                    console.error("Error fetching rated series:", error);
                 }
             };
 
@@ -62,23 +107,43 @@
                 React.createElement('button', { onClick: handleSearch }, 'Rechercher'),
                 React.createElement('ul', null,
                     searchResults.map((result, index) =>
-                        React.createElement('li', { key: index }, result.name)
+                        React.createElement('li', { key: index }, `Series: ${result.serie}, Score: ${result.score}`)
                     )
                 ),
-                React.createElement('h2', null, 'Recommandations'),
+                React.createElement('h2', null, 'Top Recommendations'),
+                React.createElement('button', { onClick: handleRecommendations }, 'Obtenir des recommandations'),
+                React.createElement('ul', null,
+                    recommendations.map((serie, index) =>
+                        React.createElement('li', { key: index }, serie)
+                    )
+                ),
+                React.createElement('h2', null, 'Noter une série'),
                 React.createElement('select', {
                     value: selectedSeries,
                     onChange: (e) => setSelectedSeries(e.target.value),
                 },
                     React.createElement('option', { value: '' }, 'Sélectionnez une série'),
-                    searchResults.map((result, index) =>
-                        React.createElement('option', { key: index, value: result.name }, result.name)
+                    seriesList.map((serie, index) =>
+                        React.createElement('option', { key: index, value: serie }, serie)
                     )
                 ),
-                React.createElement('button', { onClick: handleRecommendations }, 'Obtenir des recommandations'),
+                React.createElement('input', {
+                    type: 'number',
+                    placeholder: 'Note (1-10)',
+                    value: rating,
+                    onChange: (e) => setRating(e.target.value),
+                }),
+				React.createElement('button', { onClick: handleRateSeries }, 'noter'),
+				
+                React.createElement('h2', null, 'Series Noter'),
+                React.createElement('button', { onClick: fetchRatedSeries }, 'obternir les series noter'),
                 React.createElement('ul', null,
-                    recommendations.map((rec, index) =>
-                        React.createElement('li', { key: index }, rec.name)
+                    Array.isArray(ratedSeries) ? (
+                        ratedSeries.map((result, index) =>
+                            React.createElement('li', { key: index }, `Series: ${result.serie}, Rating: ${result.rating}`)
+                        )
+                    ) : (
+                        React.createElement('li', null, 'aucun serie noter')
                     )
                 )
             );
