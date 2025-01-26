@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Recherche et Recommandations de Séries</title>
     <script src="react.development.js"></script>
-	<script src="react-dom.development.js"></script>
+    <script src="react-dom.development.js"></script>
 
     <script>
         window.React = React;
@@ -17,6 +17,7 @@
     <script>
         const App = () => {
             const [searchQuery, setSearchQuery] = React.useState('');
+            const [language, setLanguage] = React.useState('en'); // Default language
             const [searchResults, setSearchResults] = React.useState([]);
             const [recommendations, setRecommendations] = React.useState([]);
             const [ratedSeries, setRatedSeries] = React.useState([]);
@@ -38,23 +39,22 @@
                 fetchSeriesList();
             }, []);
 
-			const handleSearch = async () => {
-				try {
-					// Preprocess the query to insert commas between words
-					const formattedQuery = searchQuery.replace(/\s+/g, ', ').trim();
+            const handleSearch = async () => {
+                try {
+                    const formattedQuery = searchQuery.replace(/\s+/g, ', ').trim();
 
-					// Make the API call with the formatted query
-					const response = await fetch('http://127.0.0.1:8000/search', {
-						method: 'POST',
-						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ query: formattedQuery }),
-					});
-					const data = await response.json();
-					setSearchResults(data.results);
-				} catch (error) {
-					console.error("Error during search:", error);
-				}
-			};
+                    // Make the API call with the formatted query and selected language
+                    const response = await fetch('http://127.0.0.1:8000/search', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ query: formattedQuery, lang: language }),
+                    });
+                    const data = await response.json();
+                    setSearchResults(data.results);
+                } catch (error) {
+                    console.error("Error during search:", error);
+                }
+            };
 
             const handleRecommendations = async () => {
                 try {
@@ -90,8 +90,7 @@
                         headers: { 'Content-Type': 'application/json' },
                     });
                     const data = await response.json();
-                    console.log("Rated Series API Response:", data); // Debug log
-                    setRatedSeries(data.rated_series); // Expecting an array
+                    setRatedSeries(data.rated_series);
                 } catch (error) {
                     console.error("Error fetching rated series:", error);
                 }
@@ -99,6 +98,16 @@
 
             return React.createElement('div', null,
                 React.createElement('h1', null, 'Recherche et Recommandations de Séries'),
+                React.createElement('div', null,
+                    React.createElement('label', null, 'Langue : '),
+                    React.createElement('select', {
+                        value: language,
+                        onChange: (e) => setLanguage(e.target.value),
+                    },
+                        React.createElement('option', { value: 'en' }, 'Anglais'),
+                        React.createElement('option', { value: 'fr' }, 'Français')
+                    )
+                ),
                 React.createElement('input', {
                     placeholder: 'Entrez des mots-clés',
                     value: searchQuery,
@@ -133,17 +142,16 @@
                     value: rating,
                     onChange: (e) => setRating(e.target.value),
                 }),
-				React.createElement('button', { onClick: handleRateSeries }, 'noter'),
-				
-                React.createElement('h2', null, 'Series Noter'),
-                React.createElement('button', { onClick: fetchRatedSeries }, 'obternir les series noter'),
+                React.createElement('button', { onClick: handleRateSeries }, 'Noter'),
+                React.createElement('h2', null, 'Séries Notées'),
+                React.createElement('button', { onClick: fetchRatedSeries }, 'Obtenir les séries notées'),
                 React.createElement('ul', null,
                     Array.isArray(ratedSeries) ? (
                         ratedSeries.map((result, index) =>
                             React.createElement('li', { key: index }, `Series: ${result.serie}, Rating: ${result.rating}`)
                         )
                     ) : (
-                        React.createElement('li', null, 'aucun serie noter')
+                        React.createElement('li', null, 'Aucune série notée')
                     )
                 )
             );
