@@ -20,13 +20,16 @@
             const [searchResults, setSearchResults] = React.useState([]);
             const [recommendations, setRecommendations] = React.useState([]);
             const [selectedSeries, setSelectedSeries] = React.useState('');
-
-            const handleSearch = async () => {
+			
+			const handleSearch = async () => {
                 try {
+                    // pour faire marcher avec les espaces
+                    const formattedQuery = searchQuery.replace(/\s+/g, ', ').trim();
+
                     const response = await fetch('http://localhost:8000/search', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ query: searchQuery }),
+                        body: JSON.stringify({ query: formattedQuery }),
                     });
                     const data = await response.json();
                     setSearchResults(data.results);
