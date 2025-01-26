@@ -73,7 +73,7 @@ def recommend_series(top_n: int = 10):
     try:
         # Fetch recommendations
         db_path = '../../data/subtitleData.db'
-        recommendations = recommend_related_series(top_n=top_n, db_path)
+        recommendations = recommend_related_series(db_path, top_n=top_n)
         # Return only the series names
         series_names = [rec[0] for rec in recommendations]  # Adjust if recommendations is a list of tuples
         return {"recommendations": series_names}

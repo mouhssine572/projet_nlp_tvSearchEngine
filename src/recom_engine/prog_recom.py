@@ -90,11 +90,4 @@ def recommend_related_series(db_path, embeddings_path = "precomputed_embeddings.
     except Exception as e:
         raise Exception(f"Error during recommendation: {e}")
     finally:
-<<<<<<< HEAD
         conn.close()
-
-db_path = '../../data/subtitleData.db'
-precompute_embeddings(db_path)
-=======
-        conn.close()
->>>>>>> 846a98e768a93afca1d4e0ba4b63f8343b7d0e54
