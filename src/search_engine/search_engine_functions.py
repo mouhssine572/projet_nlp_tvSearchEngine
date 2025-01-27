@@ -62,6 +62,8 @@ async def rechercher_series(query, db_path, name_column, subtitle_column):
             # Calculer un bonus basé sur la présence des mots-clés dans la série
             bonus = len(query_keywords.intersection(serie_keywords)) * 0.3  # Bonus de 0.3 par mot-clé trouvé
             score += bonus
+
+            score = round(score, 2)
             
             scored_results.append((serie_nom, score))
 
