@@ -7,17 +7,14 @@
     <link rel="stylesheet" href="style.css">
     <script src="react.development.js"></script>
     <script src="react-dom.development.js"></script>
-    <script>
-        window.React = React;
-        window.ReactDOM = ReactDOM;
-    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/6.26.0/babel.min.js"></script>
 </head>
 <body>
     <div id="root"></div>
-    <script>
+    <script type="text/babel">
         const App = () => {
             const [searchQuery, setSearchQuery] = React.useState('');
-            const [language, setLanguage] = React.useState('en'); // Default language
+            const [language, setLanguage] = React.useState('en');
             const [searchResults, setSearchResults] = React.useState([]);
             const [recommendations, setRecommendations] = React.useState([]);
             const [ratedSeries, setRatedSeries] = React.useState([]);
@@ -25,13 +22,12 @@
             const [selectedSeries, setSelectedSeries] = React.useState('');
             const [rating, setRating] = React.useState('');
 
-            // Fetch the list of all series for the dropdown on component mount
             React.useEffect(() => {
                 const fetchSeriesList = async () => {
                     try {
                         const response = await fetch('http://127.0.0.1:8000/series-names');
                         const data = await response.json();
-                        setSeriesList(data.series); // Populate the dropdown with series names
+                        setSeriesList(data.series);
                     } catch (error) {
                         console.error("Error fetching series list:", error);
                     }
@@ -42,8 +38,6 @@
             const handleSearch = async () => {
                 try {
                     const formattedQuery = searchQuery.replace(/\s+/g, ', ').trim();
-
-                    // Make the API call with the formatted query and selected language
                     const response = await fetch('http://127.0.0.1:8000/search', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -58,10 +52,7 @@
 
             const handleRecommendations = async () => {
                 try {
-                    const response = await fetch('http://127.0.0.1:8000/recommend?top_n=5', {
-                        method: 'GET',
-                        headers: { 'Content-Type': 'application/json' },
-                    });
+                    const response = await fetch('http://127.0.0.1:8000/recommend?top_n=5');
                     const data = await response.json();
                     setRecommendations(data.recommendations);
                 } catch (error) {
@@ -85,10 +76,7 @@
 
             const fetchRatedSeries = async () => {
                 try {
-                    const response = await fetch('http://127.0.0.1:8000/rated-series', {
-                        method: 'GET',
-                        headers: { 'Content-Type': 'application/json' },
-                    });
+                    const response = await fetch('http://127.0.0.1:8000/rated-series');
                     const data = await response.json();
                     setRatedSeries(data.rated_series);
                 } catch (error) {
@@ -96,71 +84,93 @@
                 }
             };
 
-            return React.createElement('div', null,
-                React.createElement('h1', null, 'Recherche et Recommandations de Séries'),
-                React.createElement('div', null,
-                    React.createElement('label', null, 'Langue : '),
-                    React.createElement('select', {
-                        value: language,
-                        onChange: (e) => setLanguage(e.target.value),
-                    },
-                        React.createElement('option', { value: 'en' }, 'Anglais'),
-                        React.createElement('option', { value: 'fr' }, 'Français')
-                    )
-                ),
-                React.createElement('input', {
-                    placeholder: 'Entrez des mots-clés',
-                    value: searchQuery,
-                    onChange: (e) => setSearchQuery(e.target.value),
-                }),
-                React.createElement('button', { onClick: handleSearch }, 'Rechercher'),
-                React.createElement('ul', null,
-                    searchResults.map((result, index) =>
-                        React.createElement('li', { key: index }, `Series: ${result.serie}, Score: ${result.score}`)
-                    )
-                ),
-                React.createElement('h2', null, 'Top Recommendations'),
-                React.createElement('button', { onClick: handleRecommendations }, 'Obtenir des recommandations'),
-                React.createElement('ul', null,
-                    recommendations.map((serie, index) =>
-                        React.createElement('li', { key: index }, serie)
-                    )
-                ),
-                React.createElement('h2', null, 'Noter une série'),
-                React.createElement('select', {
-                    value: selectedSeries,
-                    onChange: (e) => setSelectedSeries(e.target.value),
-                },
-                    React.createElement('option', { value: '' }, 'Sélectionnez une série'),
-                    seriesList.map((serie, index) =>
-                        React.createElement('option', { key: index, value: serie }, serie)
-                    )
-                ),
-                React.createElement('input', {
-                    type: 'number',
-                    placeholder: 'Note (1-10)',
-                    value: rating,
-                    onChange: (e) => setRating(e.target.value),
-                }),
-                React.createElement('button', { onClick: handleRateSeries }, 'Noter'),
-                React.createElement('h2', null, 'Séries Notées'),
-                React.createElement('button', { onClick: fetchRatedSeries }, 'Obtenir les séries notées'),
-                React.createElement('ul', null,
-                    Array.isArray(ratedSeries) ? (
-                        ratedSeries.map((result, index) =>
-                            React.createElement('li', { key: index }, `Series: ${result.serie}, Rating: ${result.rating}`)
-                        )
-                    ) : (
-                        React.createElement('li', null, 'Aucune série notée')
-                    )
-                )
+            return (
+                <div className="app-container">
+                    <h1>Recherche et Recommandations de Séries</h1>
+
+                    <div className="search-section">
+                        <label>Langue :</label>
+                        <select value={language} onChange={(e) => setLanguage(e.target.value)}>
+                            <option value="en">Anglais</option>
+                            <option value="fr">Français</option>
+                        </select>
+                        <input
+                            type="text"
+                            placeholder="Entrez des mots-clés"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                        />
+                        <button onClick={handleSearch}>Rechercher</button>
+                    </div>
+
+                    <div className="results-section">
+                        <h2>Résultats de Recherche</h2>
+                        <ul>
+                            {searchResults.map((result, index) => (
+                                <li key={index}>
+                                    <img src={`images/${result.serie}.jpg`} className="series-image" />
+                                    <div>
+                                        <div>{`Series: ${result.serie}`}</div>
+                                        <div>{`Rating: ${result.score.toFixed(2)}`}</div>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    <div className="recommendations-section">
+                        <h2>Top Recommendations</h2>
+                        <button onClick={handleRecommendations}>Obtenir des recommandations</button>
+                        <ul>
+                            {recommendations.map((serie, index) => (
+                                <li key={index}>
+                                    <img src={`images/${serie}.jpg`} className="series-image" />
+                                    <div>{serie.name}</div>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    <div className="rating-section">
+                        <h2>Noter une série</h2>
+                        <select value={selectedSeries} onChange={(e) => setSelectedSeries(e.target.value)}>
+                            <option value="">Sélectionnez une série</option>
+                            {seriesList.map((serie, index) => (
+                                <option key={index} value={serie}>{serie}</option>
+                            ))}
+                        </select>
+                        <input
+                            type="number"
+                            placeholder="Note (1-10)"
+                            value={rating}
+                            onChange={(e) => setRating(e.target.value)}
+                        />
+                        <button onClick={handleRateSeries}>Noter</button>
+                    </div>
+
+                    <div className="rated-series-section">
+                        <h2>Séries Notées</h2>
+                        <button onClick={fetchRatedSeries}>Obtenir les séries notées</button>
+                        <ul>
+                            {Array.isArray(ratedSeries) && ratedSeries.length > 0 ? (
+                                ratedSeries.map((result, index) => (
+                                    <li key={index}>
+                                        <img src={`images/${result.serie}.jpg`} className="series-image" />
+                                        <div>
+                                            <div>{`Series: ${result.serie}`}</div>
+                                        </div>
+                                    </li>
+                                ))
+                            ) : (
+                                <li>Aucune série notée</li>
+                            )}
+                        </ul>
+                    </div>
+                </div>
             );
         };
 
-        ReactDOM.render(
-            React.createElement(App),
-            document.getElementById('root')
-        );
+        ReactDOM.render(<App />, document.getElementById('root'));
     </script>
 </body>
 </html>
