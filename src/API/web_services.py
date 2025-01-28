@@ -1,10 +1,10 @@
 import sys
 import os
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware  # Import added here
+from fastapi.middleware.cors import CORSMiddleware 
 from pydantic import BaseModel
 sys.path.append(os.path.abspath("../search_engine"))
-from search_engine_functions import rechercher_series  # or search_engine_fr
+from search_engine_functions import rechercher_series 
 sys.path.append(os.path.abspath("../recom_engine"))
 from prog_recom import recommend_related_series
 from noterSerie import rate_series, fetch_rated_series, print_all_series_names
@@ -12,10 +12,9 @@ sys.path.append(os.path.abspath("../../data"))
 
 app = FastAPI()
 
-# Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Adjust to specific domains if needed
+    allow_origins=["*"], 
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -58,10 +57,8 @@ async def search_series(request: SearchRequest):
             keyword_column = 'serie_kw_en'
             embeddings_path = '../search_engine/search_embeddings_en.plk'
             
-        # Call the search function
         results = await rechercher_series(request.query, db_path, 'serie_nom', keyword_column, embeddings_path)
 
-        # Format results into objects with named keys
         formatted_results = [{"serie": result[0], "score": result[1]} for result in results]
 
         return {"results": formatted_results}
@@ -73,11 +70,10 @@ async def search_series(request: SearchRequest):
 def recommend_series(top_n: int = 10):
 
     try:
-        # Fetch recommendations
         db_path = '../../data/subtitleData.db'
         recommendations = recommend_related_series(db_path, top_n=top_n)
-        # Return only the series names
-        series_names = [rec[0] for rec in recommendations]  # Adjust if recommendations is a list of tuples
+        
+        series_names = [rec[0] for rec in recommendations]
         return {"recommendations": series_names}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -101,8 +97,8 @@ def get_rated_series():
     """
     try:
         db_path = '../../data/subtitleData.db'
-        rated_series = fetch_rated_series(db_path)  # Returns a dictionary {series_name: rating}
-        # Format as a list of objects for the frontend
+        rated_series = fetch_rated_series(db_path)  
+        
         formatted_results = [{"serie": name, "rating": rating} for name, rating in rated_series.items()]
         return {"rated_series": formatted_results}
     except Exception as e:
