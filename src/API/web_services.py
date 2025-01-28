@@ -53,11 +53,13 @@ async def search_series(request: SearchRequest):
 
         if request.lang == "fr":
             keyword_column = 'serie_kw_fr'
+            embeddings_path = '../search_engine/search_embeddings_fr.plk'
         elif request.lang == "en":
             keyword_column = 'serie_kw_en'
+            embeddings_path = '../search_engine/search_embeddings_en.plk'
             
         # Call the search function
-        results = await rechercher_series(request.query, db_path, 'serie_nom', keyword_column)
+        results = await rechercher_series(request.query, db_path, 'serie_nom', keyword_column, embeddings_path)
 
         # Format results into objects with named keys
         formatted_results = [{"serie": result[0], "score": result[1]} for result in results]
