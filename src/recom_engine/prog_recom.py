@@ -1,86 +1,41 @@
-from transformers import AutoTokenizer, AutoModel
-from sklearn.metrics.pairwise import cosine_similarity
-import torch
-import sqlite3
+import txtai
 import pandas as pd
-import numpy as np
-import pickle
+import sys
+import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+import utile
 
-# Connect to the SQLite database
-def connect_to_db(db_path):
-    return sqlite3.connect(db_path)
-
-# Load the Hugging Face model and tokenizer
-model_name = "camembert-base"
-tokenizer = AutoTokenizer.from_pretrained(model_name)
-model = AutoModel.from_pretrained(model_name)
-
-# Function to compute embeddings
-def get_embedding(text, tokenizer, model):
-    inputs = tokenizer(text, return_tensors="pt", truncation=True, padding=True)
-    with torch.no_grad():
-        outputs = model(**inputs)
-    return outputs.last_hidden_state.mean(dim=1).squeeze().numpy()
-
-# Precompute embeddings and save to a file
-def precompute_embeddings(db_path, output_path="precomputed_embeddings.pkl"):
-    """
-    Pré-calcul les embeddings pour les séries et les enregistre dans un fichier.
-
-    Args:
-        db_path (str): Chemin vers la base de données SQLite.
-        output_path (str): Chemin où enregistrer le fichier contenant les embeddings pré-calculés.
-    """
-    conn = connect_to_db(db_path)
+def recommend_related_series(db_path, name_column, subtitle_column, pkl_path, top_n=10):
+    conn = utile.connect_to_database(db_path)
     cursor = conn.cursor()
     try:
-        cursor.execute("SELECT serie_nom, serie_kw_fr FROM series;")
-        data = cursor.fetchall()
-        df = pd.DataFrame(data, columns=['serie_nom', 'serie_kw_fr'])
-
-        print("Precomputing embeddings...")
-        df['embeddings'] = df['serie_kw_fr'].apply(lambda x: get_embedding(x, tokenizer, model) if x else None)
-
-        with open(output_path, "wb") as f:
-            pickle.dump(df, f)
-
-        print(f"Embeddings precomputed and saved to {output_path}.")
-    except Exception as e:
-        raise Exception(f"Error during precomputing: {e}")
-    finally:
-        conn.close()
-
-
-# Recommend related series
-def recommend_related_series(db_path, embeddings_path = "precomputed_embeddings.pkl", top_n=10):
-    conn = connect_to_db(db_path)
-    cursor = conn.cursor()
-    try:
-        with open(embeddings_path, "rb") as f:
-            df = pickle.load(f)
+        embeddings, rows = utile.load_or_create_embeddings(db_path, name_column, subtitle_column, pkl_path)
 
         # Fetch ratings data
         cursor.execute("SELECT serie_nom, serie_note FROM series;")
         ratings_data = cursor.fetchall()
-        ratings_df = pd.DataFrame(ratings_data, columns=['serie_nom', 'serie_note'])
+        ratings_df = pd.DataFrame(ratings_data, columns=["serie_nom", "serie_note"])
 
-        # Merge and process data
-        df = pd.merge(df, ratings_df, on='serie_nom', how='left')
-        df['serie_note'] = df['serie_note'].fillna(5.0)
+        # Index des séries
+        series_index = {row[0]: idx for idx, row in enumerate(rows)}  # Map série_nom -> index
 
-        global_recommendations = []
-        for i, row_i in df.iterrows():
-            for j, row_j in df.iterrows():
-                if i != j and row_i['embeddings'] is not None and row_j['embeddings'] is not None:
-                    similarity = cosine_similarity([row_i['embeddings']], [row_j['embeddings']])[0][0]
-                    score = similarity * (row_i['serie_note'] / 10)
-                    global_recommendations.append((row_j['serie_nom'], score))
+        recommendations = []
+        for serie_nom in series_index.keys():
+            # Recherche des séries similaires dans l'index txtai
+            subtitle = rows[series_index[serie_nom]][1]  # Récupérer le sous-titre
+            similar_series = embeddings.query(subtitle, top_n=top_n + 1)
+            for result_id, score in similar_series:
+                if result_id != series_index[serie_nom]:  # Exclure la série elle-même
+                    similar_serie_nom = rows[result_id][0]
+                    # Ajouter le score pondéré par la note
+                    rating = ratings_df.loc[ratings_df["serie_nom"] == similar_serie_nom, "serie_note"].fillna(5.0).iloc[0]
+                    recommendations.append((similar_serie_nom, score * (rating / 10)))
 
-        # Remove duplicates and return top recommendations
-        global_recommendations = sorted(global_recommendations, key=lambda x: x[1], reverse=True)
+        # Trier et dédupliquer
+        recommendations = sorted(recommendations, key=lambda x: x[1], reverse=True)
         unique_recommendations = []
         seen = set()
-        for name, score in global_recommendations:
+        for name, score in recommendations:
             if name not in seen:
                 unique_recommendations.append((name, score))
                 seen.add(name)
@@ -90,4 +45,41 @@ def recommend_related_series(db_path, embeddings_path = "precomputed_embeddings.
     except Exception as e:
         raise Exception(f"Error during recommendation: {e}")
     finally:
-        conn.close()
+        if conn:
+            conn.close()
+
+if __name__ == "__main__":
+    db_path = '../../data/subtitleData.db'
+    name_column = 'serie_nom'
+    subtitle_column = 'serie_kw_en'
+    pkl_path = '../precomputed_embeddings_en.plk'  # Utiliser uniquement la version anglaise pour les recommandations
+    top_n = 10
+    
+    embeddings, rows = utile.load_or_create_embeddings(db_path, name_column, subtitle_column, pkl_path)
+    series_index = {row[0]: idx for idx, row in enumerate(rows)} 
+
+    for serie_nom in series_index.keys():
+        subtitle = rows[series_index[serie_nom]][1] 
+        similar_series = embeddings.query(subtitle, top_n=top_n + 1)
+        print(similar_series)
+
+    """
+        rows contient (serie_nom, serie_kw_en)
+        rows[0] c'est les serie_nom et rows[1] c'est les serie_kw_en
+        """
+    """
+    db_path = '../../data/subtitleData.db'
+    name_column = 'serie_nom'
+    subtitle_column = 'serie_kw_en'
+    pkl_path = '../precomputed_embeddings_en.plk'  # Utiliser uniquement la version anglaise pour les recommandations
+    top_n = 10  # Définir le nombre de recommandations à retourner
+    recommendations = recommend_related_series(db_path, name_column, subtitle_column, pkl_path, top_n)
+    
+    # Extraire les noms des séries recommandées
+    series_names = [rec[0] for rec in recommendations]
+    
+    print("Top recommendations:", series_names)
+
+    """
+
+

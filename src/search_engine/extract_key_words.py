@@ -1,8 +1,8 @@
 import key_words_functions
 
-langue = "french"                     # "french" ou "english"
-subtitle_column = "serie_sub_fr"      # "serie_sub_fr" ou "serie_sub_en"
-keyword_column = "serie_kw_fr"        # "serie_kw_fr" ou "serie_kw_en"
+langue = "french"                     # "french" or "english"
+subtitle_column = "serie_sub_fr"      # "serie_sub_fr" or "serie_sub_en"
+keyword_column = "serie_kw_fr"        # "serie_kw_fr" or "serie_kw_en"
 
 # Exemple d'utilisation
 if __name__ == "__main__":

@@ -7,7 +7,9 @@ sys.path.append(os.path.abspath("../search_engine"))
 from search_engine_functions import rechercher_series 
 sys.path.append(os.path.abspath("../recom_engine"))
 from prog_recom import recommend_related_series
-from noterSerie import rate_series, fetch_rated_series, print_all_series_names
+from noterSerie import rate_series, fetch_rated_series
+sys.path.append(os.path.abspath(".."))
+from utile import print_all_series_names
 sys.path.append(os.path.abspath("../../data"))
 
 app = FastAPI()
@@ -52,10 +54,10 @@ async def search_series(request: SearchRequest):
 
         if request.lang == "fr":
             keyword_column = 'serie_kw_fr'
-            embeddings_path = '../search_engine/search_embeddings_fr.plk'
+            embeddings_path = '../precomputed_embeddings_fr.plk'
         elif request.lang == "en":
             keyword_column = 'serie_kw_en'
-            embeddings_path = '../search_engine/search_embeddings_en.plk'
+            embeddings_path = '../precomputed_embeddings_en.plk'
             
         results = await rechercher_series(request.query, db_path, 'serie_nom', keyword_column, embeddings_path)
 
@@ -71,7 +73,10 @@ def recommend_series(top_n: int = 10):
 
     try:
         db_path = '../../data/subtitleData.db'
-        recommendations = recommend_related_series(db_path, top_n=top_n)
+        name_column = 'serie_nom'
+        subtitle_column = 'serie_kw_fr'
+        pkl_path = '../precomputed_embeddings_en.plk'       #we use only the english version for the recommendations
+        recommendations = recommend_related_series(db_path, name_column, subtitle_column, pkl_path, top_n=top_n)
         
         series_names = [rec[0] for rec in recommendations]
         return {"recommendations": series_names}

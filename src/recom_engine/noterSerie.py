@@ -1,28 +1,12 @@
-import sqlite3
-import pandas as pd
-from gensim.models import Word2Vec
-from sklearn.metrics.pairwise import cosine_similarity
-import numpy as np
+import sys
+import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+import utile
 
-def connect_to_db(db_path):
-    return sqlite3.connect(db_path)
-
-# obtennir touts les series
-def print_all_series_names(db_path):
-    conn = connect_to_db(db_path)
-    cursor = conn.cursor()
-    try:
-        cursor.execute("SELECT serie_nom FROM series;")
-        series = cursor.fetchall()
-        return [serie[0] for serie in series]
-    except Exception as e:
-        raise Exception(f"Error fetching series names: {e}")
-    finally:
-        conn.close()
 
 # Check si 'serie_note' col exist et la creer sinon
 def ensure_rating_column(db_path):
-    conn = connect_to_db(db_path)
+    conn = utile.connect_to_database(db_path)
     cursor = conn.cursor()
     try:
         cursor.execute("PRAGMA table_info(series);")
@@ -43,7 +27,7 @@ def rate_series(series_name, rating, db_path):
     if not (1 <= rating <= 10):
         raise ValueError("Rating must be between 1 and 10.")
 
-    conn = connect_to_db(db_path)
+    conn = utile.connect_to_database(db_path)
     cursor = conn.cursor()
     try:
         cursor.execute(
@@ -66,7 +50,7 @@ def rate_series(series_name, rating, db_path):
 
 # Obtennir touts les series
 def fetch_rated_series(db_path):
-    conn = connect_to_db(db_path)
+    conn = utile.connect_to_database(db_path)
     cursor = conn.cursor()
     try:
         # Ensure the `serie_note` column exists

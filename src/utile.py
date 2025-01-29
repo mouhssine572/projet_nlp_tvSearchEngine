@@ -1,0 +1,101 @@
+import sqlite3
+import txtai.embeddings
+import os
+import pickle
+
+
+# Fonction pour se connecter à une base de données SQLite
+def connect_to_database(db_path):
+    return sqlite3.connect(db_path)
+
+# Fonction pour obtenir touts les series
+def print_all_series_names(db_path):
+    conn = connect_to_database(db_path)
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SELECT serie_nom FROM series;")
+        series = cursor.fetchall()
+        return [serie[0] for serie in series]
+    except Exception as e:
+        raise Exception(f"Error fetching series names: {e}")
+    finally:
+        conn.close()
+
+# Fonction pour récupérer les sous-titres et les noms des séries (subtitle_column peut etre serie_sub_fr/serie_sub_en)
+def fetch_series_corpus(cursor, subtitle_column):
+    cursor.execute(f"SELECT serie_nom, {subtitle_column} FROM series")
+    rows = cursor.fetchall()
+    series_names = [row[0] for row in rows]
+    corpus_all = [row[1] for row in rows]
+    return series_names, corpus_all
+
+# Fonction pour mettre à jour la base de données avec les mots-clés(keyword_column peut etre serie_kw_fr/serie_sub_en)
+def update_database_with_keywords(conn, cursor, series_names, series_top_terms, keyword_column):
+    # Ajouter une colonne pour les mots-clés si elle n'existe pas
+    try:
+        cursor.execute(f"ALTER TABLE series ADD {keyword_column} TEXT;")
+        print(f"Colonne '{keyword_column}' ajoutée à la table 'series'.")
+    except sqlite3.OperationalError:
+        print(f"La colonne '{keyword_column}' existe déjà.")
+    
+    # Mettre à jour la base de données avec les mots-clés
+    for idx, keywords in series_top_terms.items():
+        serie_name = series_names[idx]
+        cursor.execute(f"""
+            UPDATE series
+            SET {keyword_column} = ?
+            WHERE serie_nom = ?;
+        """, (keywords, serie_name)) 
+    conn.commit()
+
+# Fonction pour récupérer les données des séries depuis la base de données
+def fetch_series_data(cursor, name_column, subtitle_column):
+    query = f"SELECT {name_column}, {subtitle_column} FROM series;"
+    cursor.execute(query)
+    return cursor.fetchall()
+
+# Fonction de pré-traitement de texte pour extraire les mots-clés
+def preprocess_text(text):
+    return set(text.lower().split(', '))  # Divise la chaîne de mots-clés en un set
+
+# Fonction pour initialiser l'instance des embeddings txtai
+def initialize_embeddings():
+    embeddings = txtai.embeddings.Embeddings()
+    return embeddings
+
+# Fonction pour créer et sauvegarder les embeddings sous forme de fichier pkl
+def create_and_save_embeddings(db_path, name_column, subtitle_column, pkl_path):
+    # Initialiser les embeddings
+    embeddings = initialize_embeddings()
+
+    # Connexion à la base de données
+    conn = connect_to_database(db_path)
+    cursor = conn.cursor()
+
+    rows = fetch_series_data(cursor, name_column, subtitle_column)
+
+    # Indexer les sous-titres dans txtai
+    data = [row[1] for row in rows]  # Extraction des sous-titres
+    embeddings.index((i, text, None) for i, text in enumerate(data))
+
+
+    # Sauvegarder les embeddings et les données dans un fichier pkl
+    with open(pkl_path, 'wb') as f:
+        pickle.dump({'embeddings': embeddings, 'rows': rows}, f)
+
+    conn.close()
+
+    return embeddings, rows
+
+# Fonction principale pour charger ou créer les embeddings
+def load_or_create_embeddings(db_path, name_column, subtitle_column, pkl_path):
+    if os.path.exists(pkl_path):
+        # Charger les embeddings à partir du fichier pkl
+        with open(pkl_path, 'rb') as f:
+            data = pickle.load(f)
+        embeddings = data['embeddings']
+        if embeddings is None:
+            raise Exception("Embeddings loaded from pickle are None.")
+        return embeddings, data['rows']
+    else:
+        return create_and_save_embeddings(db_path, name_column, subtitle_column, pkl_path)

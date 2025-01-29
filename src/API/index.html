@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Recherche et Recommandations de Séries</title>
+    <title>Series Search and Recommendations</title>
     <link rel="stylesheet" href="style.css">
     <script src="react.development.js"></script>
     <script src="react-dom.development.js"></script>
@@ -86,13 +86,13 @@
 
             return (
                 <div className="app-container">
-                    <h1>Recherche et Recommandations de Séries</h1>
+                    <h1>Series Search and Recommendations</h1>
 
                     <div className="search-section">
-                        <label>Langue :</label>
+                        <label>Language :</label>
                         <select value={language} onChange={(e) => setLanguage(e.target.value)}>
-                            <option value="en">Anglais</option>
-                            <option value="fr">Français</option>
+                            <option value="en">English</option>
+                            <option value="fr">French</option>
                         </select>
                         <input
                             type="text"
@@ -100,11 +100,11 @@
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
-                        <button onClick={handleSearch}>Rechercher</button>
+                        <button onClick={handleSearch}>Search</button>
                     </div>
 
                     <div className="results-section">
-                        <h2>Résultats de Recherche</h2>
+                        <h2>Search result</h2>
                         <ul>
                             {searchResults.map((result, index) => (
                                 <li key={index}>
@@ -120,7 +120,7 @@
 
                     <div className="recommendations-section">
                         <h2>Top Recommendations</h2>
-                        <button onClick={handleRecommendations}>Obtenir des recommandations</button>
+                        <button onClick={handleRecommendations}>Get recommendations</button>
                         <ul>
                             {recommendations.map((serie, index) => (
                                 <li key={index}>
@@ -132,9 +132,9 @@
                     </div>
 
                     <div className="rating-section">
-                        <h2>Noter une série</h2>
+                        <h2>Rate a serie</h2>
                         <select value={selectedSeries} onChange={(e) => setSelectedSeries(e.target.value)}>
-                            <option value="">Sélectionnez une série</option>
+                            <option value="">Select a serie</option>
                             {seriesList.map((serie, index) => (
                                 <option key={index} value={serie}>{serie}</option>
                             ))}
@@ -145,12 +145,12 @@
                             value={rating}
                             onChange={(e) => setRating(e.target.value)}
                         />
-                        <button onClick={handleRateSeries}>Noter</button>
+                        <button onClick={handleRateSeries}>Rate</button>
                     </div>
 
                     <div className="rated-series-section">
-                        <h2>Séries Notées</h2>
-                        <button onClick={fetchRatedSeries}>Obtenir les séries notées</button>
+                        <h2>Rated Series</h2>
+                        <button onClick={fetchRatedSeries}>Get rated series</button>
                         <ul>
                             {Array.isArray(ratedSeries) && ratedSeries.length > 0 ? (
                                 ratedSeries.map((result, index) => (
@@ -163,7 +163,7 @@
                                     </li>
                                 ))
                             ) : (
-                                <li>Aucune série notée</li>
+                                <li>There are no rated series</li>
                             )}
                         </ul>
                     </div>
