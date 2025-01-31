@@ -6,9 +6,14 @@ import utile
 
 # Fonction de recherche avec une requête en français
 async def rechercher_series(query, db_path, name_column, subtitle_column, pkl_path):
+    conn = utile.connect_to_database(db_path)
+    cursor = conn.cursor()
     try:
         # Charger ou créer les embeddings
         embeddings, rows = utile.load_or_create_embeddings(db_path, name_column, subtitle_column, pkl_path)
+
+        if embeddings is None or not callable(getattr(embeddings, "search", None)):
+            raise Exception("Embeddings are not properly initialized or loaded.")
 
         # Pré-traiter la requête pour extraire les mots-clés
         query_keywords = utile.preprocess_text(query)
@@ -42,4 +47,6 @@ async def rechercher_series(query, db_path, name_column, subtitle_column, pkl_pa
         return top_3_results
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error during search: {e}")
-        
+    finally:
+        if conn:
+            conn.close()
