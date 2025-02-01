@@ -10,39 +10,37 @@ def detect_encoding(file_path):
 
 def detect_file_language(file_path):
     """
-    Lit un fichier à partir d'un chemin donné et détecte sa langue.
+    Reads a file from a given path and detects its language.
     """
     if not os.path.exists(file_path):
-        raise FileNotFoundError(f"Le fichier spécifié n'existe pas : {file_path}")
+        raise FileNotFoundError(f"The specified file does not exist: {file_path}")
 
     try:
-        # Détecter l'encodage
+        # Detect encoding
         encoding = detect_encoding(file_path)
-        print(f"Encodage détecté : {encoding}")
+        print(f"Detected encoding: {encoding}")
 
-        # Lire le contenu du fichier avec l'encodage détecté
+        # Read the file content with the detected encoding
         with open(file_path, 'r', encoding=encoding) as file:
             content = file.read()
 
-        # Détecter la langue principale
+        # Detect the main language
         detected_language = detect(content)
 
-        # Détecter les langues probables avec leur score
+        # Detect possible languages with their scores
         possible_languages = detect_langs(content)
 
         return detected_language, possible_languages
 
     except Exception as e:
-        raise RuntimeError(f"Une erreur s'est produite lors de la lecture ou de la détection : {e}")
+        raise RuntimeError(f"An error occurred during reading or detection: {e}")
 
-
-file_path = "C:\\Users\\Etudiant\\Documents\\GitHub\\SAE_S5\\data\\sous-titres\\bionicwoman\\Bionic.Woman.102.xor.VF.srt"
-
+file_path = "C:\\Users\\Etudiant\\Documents\\GitHub\\SAE_S5\\data\\subtitles\\bionicwoman\\Bionic.Woman.102.xor.VF.srt"
 
 try:
     detected_language, possible_languages = detect_file_language(file_path)
-    print(f"Langue détectée : {detected_language}")
-    print("Langues possibles avec scores :")
+    print(f"Detected language: {detected_language}")
+    print("Possible languages with scores:")
     for lang in possible_languages:
         print(f"  {lang}")
 except Exception as e:

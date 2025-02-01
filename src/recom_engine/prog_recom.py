@@ -22,12 +22,12 @@ def recommend_related_series(db_path, name_column, subtitle_column, pkl_path, to
         ratings_df = pd.DataFrame(ratings_data, columns=["serie_nom", "serie_note"])
 
         # Create a mapping of series names to their index in the rows list
-        series_index = {row[0]: idx for idx, row in enumerate(rows)}  # Map série_nom -> index
+        series_index = {row[0]: idx for idx, row in enumerate(rows)}  # Map serie_nom -> index
 
         recommendations = []
         for serie_nom, idx in series_index.items():
             # Get the subtitle for the current series
-            subtitle = rows[idx][1]  # Récupérer le sous-titre
+            subtitle = rows[idx][1]  # Get the subtitle
 
             # Query the embeddings for similar series
             similar_series = embeddings.search(subtitle, limit=top_n + 1)  # Use embeddings.search

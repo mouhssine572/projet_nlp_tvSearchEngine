@@ -4,44 +4,44 @@ import os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 import utile
 
-# Fonction de recherche avec une requête en français
-async def rechercher_series(query, db_path, name_column, subtitle_column, pkl_path):
+# Search function with a query in French
+async def search_series(query, db_path, name_column, subtitle_column, pkl_path):
     conn = utile.connect_to_database(db_path)
     cursor = conn.cursor()
     try:
-        # Charger ou créer les embeddings
+        # Load or create embeddings
         embeddings, rows = utile.load_or_create_embeddings(db_path, name_column, subtitle_column, pkl_path)
 
         if embeddings is None or not callable(getattr(embeddings, "search", None)):
             raise Exception("Embeddings are not properly initialized or loaded.")
 
-        # Pré-traiter la requête pour extraire les mots-clés
+        # Preprocess the query to extract keywords
         query_keywords = utile.preprocess_text(query)
 
-        # Effectuer la recherche dans txtai
+        # Perform the search in txtai
         results = embeddings.search(query, 128)
 
-        # Créer une liste des séries avec leurs scores
+        # Create a list of series with their scores
         scored_results = []
         for result in results:
-            serie_nom = rows[result[0]][0]  # Nom de la série
+            series_name = rows[result[0]][0]  # Series name
             score = result[1]
 
-            # Extraire les mots-clés de la série
-            serie_keywords = utile.preprocess_text(rows[result[0]][1])  # Mots-clés de la série
+            # Extract keywords from the series
+            series_keywords = utile.preprocess_text(rows[result[0]][1])  # Series keywords
 
-            # Calculer un bonus basé sur la présence des mots-clés dans la série
-            bonus = len(query_keywords.intersection(serie_keywords)) * 0.3  # Bonus de 0.3 par mot-clé trouvé
+            # Calculate a bonus based on the presence of keywords in the series
+            bonus = len(query_keywords.intersection(series_keywords)) * 0.3  # Bonus of 0.3 per keyword found
             score += bonus
 
             score = round(score, 2)
 
-            scored_results.append((serie_nom, score))
+            scored_results.append((series_name, score))
 
-        # Trier les résultats par score (du plus haut au plus bas)
+        # Sort the results by score (highest to lowest)
         scored_results.sort(key=lambda x: x[1], reverse=True)
 
-        # Ne conserver que les 3 meilleures séries
+        # Keep only the top 3 series
         top_3_results = scored_results[:3]
 
         return top_3_results

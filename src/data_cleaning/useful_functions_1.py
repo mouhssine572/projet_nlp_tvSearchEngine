@@ -1,0 +1,133 @@
+import pysrt
+import re
+import os
+from charset_normalizer import detect
+
+# Function to detect file encoding
+def detect_encoding(file_path):
+    with open(file_path, 'rb') as f:
+        result = detect(f.read())
+    return result['encoding']
+
+# Function to detect the language of a file
+def detect_file_language(file_path, encoding):
+    # Check if the file exists
+    if not os.path.exists(file_path):
+        raise FileNotFoundError(f"The specified file does not exist: {file_path}")
+
+    try:
+        # Open the file and read its content as bytes
+        with open(file_path, encoding=encoding) as file:
+            content = file.read()
+
+        # Convert the string to bytes before detecting the language
+        content_bytes = content.encode(encoding)
+
+        # Detect the main language of the content
+        detected_language = detect(content_bytes)
+
+        return detected_language
+
+    except Exception as e:
+        # Handle any error that may occur during reading or detection
+        raise RuntimeError(f"An error occurred during reading or detection: {e}")
+
+# Function to clean basic text (remove non-alphabetic characters)
+def clean_text(text):
+    text = text.lower()  # Convert to lowercase
+    text = re.sub(r'<.*?>', '', text)  # Remove HTML tags
+    text = re.sub(r'[()]', '', text)  # Remove parentheses
+    # Keep letters, spaces, apostrophes, and accented letters
+    text = re.sub(r"[^a-zA-Z\s'éèêëàâäôöùûüçœæ]", '', text)
+    text = re.sub(r'\s+', ' ', text).strip()  # Remove multiple spaces
+    return text
+
+def clean_subtitles(file_path):
+    # Load subtitles with detected encoding
+    encoding = detect_encoding(file_path)
+    subs = pysrt.open(file_path, encoding=encoding)
+    all_text = []
+    
+    for sub in subs:
+        # Clean the raw text (if necessary, according to your `clean_text` function)
+        cleaned_text = clean_text(sub.text)
+        
+        # Add the cleaned text directly to the list
+        all_text.append(cleaned_text)
+    
+    # Combine all cleaned subtitles
+    full_cleaned_text = ' '.join(all_text)
+    return full_cleaned_text
+
+def create_text_file(file_path, content):
+    try:
+        with open(file_path, 'w', encoding='utf-8') as file:
+            file.write(content)
+        print(f"File successfully created: {file_path}")
+    except Exception as e:
+        print(f"Error creating the file: {e}")
+
+def create_subtitles_file(folder_path, file_name, content):
+    # Check if the folder exists, otherwise create it
+    if not os.path.exists(folder_path):
+        os.makedirs(folder_path)
+
+    # Full path of the text file
+    file_path = os.path.join(folder_path, file_name)
+
+    # Create and write to the file
+    try:
+        with open(file_path, "w", encoding="utf-8") as file:
+            file.write(content)
+        print(f"File successfully created: {file_path}")
+        return file_path
+    except Exception as e:
+        print(f"Error creating the file: {e}")
+        return None
+
+def group_subtitles_by_series(folder_path):
+    ignored_files = 0  # Counter for ignored files
+
+    for series_folder in os.listdir(folder_path):
+        series_path = os.path.join(folder_path, series_folder)
+
+        # Check that it's a folder
+        if os.path.isdir(series_path):
+            print(f"Processing series: {series_folder}")
+            corpus_fr = "fr: "      # Corpus of French subtitles for this series
+            corpus_en = "en: "      # Corpus of English subtitles for this series
+
+            # Traverse each file in the series folder
+            for filename in os.listdir(series_path):
+                file_path = os.path.join(series_path, filename)
+
+                # Check that it's an .srt subtitle file
+                if os.path.isfile(file_path) and filename.endswith(".srt"):
+                    print(f"Processing file: {filename}") 
+                    try:
+                        encoding = detect_encoding(file_path)
+                        file_language = detect_file_language(file_path, encoding)
+                        
+                        # Clean the file content
+                        cleaned_content = clean_subtitles(file_path)
+                        
+                        # Add the cleaned content to the corresponding corpus
+                        if (file_language['language'] == "French"):
+                            corpus_fr += cleaned_content + "\n\n"
+                        elif (file_language['language'] == "English"):
+                            corpus_en += cleaned_content + "\n\n"
+
+                    except Exception as e:
+                        print(f"Error processing file {filename}: {e}")
+                        ignored_files += 1  # Increment the counter of ignored files
+                        continue  # Ignore the file and move to the next one
+
+            # Create a grouped file for the series
+            if corpus_fr:  # If content was added
+                create_subtitles_file(series_path, "subtitles_fr.txt", corpus_fr)
+            if corpus_en:
+                create_subtitles_file(series_path, "subtitles_en.txt", corpus_en)
+    
+    print(f"Subtitles have been grouped for each series. {ignored_files} file(s) were ignored.")
+
+

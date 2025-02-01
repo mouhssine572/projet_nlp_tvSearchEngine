@@ -1,26 +1,26 @@
-import fonctions_utiles_1
-import fonctions_utiles_2
-import fonctions_utiles_3
+import useful_functions_1
+import useful_functions_2
+import useful_functions_3
 
-#Etape 1 : Extraire les fichiers zippés
-folder_path = "./data/sous-titres" 
-bad_zip_files = fonctions_utiles_2.unzip_all_folder(folder_path)
+# Step 1: Extract the zipped files
+folder_path = "./data/subtitles" 
+bad_zip_files = useful_functions_2.unzip_all_folder(folder_path)
 
-# Afficher les fichiers ZIP qui n'ont pas pu être décompressés
+# Display the ZIP files that could not be decompressed
 if bad_zip_files:
-    print("\nLes fichiers suivants n'ont pas pu être décompressés :")
+    print("\nThe following files could not be decompressed:")
     for bad_file in bad_zip_files:
         print(bad_file)
 else:
-    print("\nTous les fichiers ZIP ont été décompressés avec succès.")
+    print("\nAll ZIP files were successfully decompressed.")
 
-# Etape 2 : Regrouper les sous-titres dans des fichiers textes (cela prend beaucoup de temps)
-subtitles_path = '../../data/sous-titres'
-fonctions_utiles_1.regrouper_sous_titres_par_serie(subtitles_path)
+# Step 2: Group the subtitles into text files (this takes a lot of time)
+subtitles_path = '../../data/subtitles'
+useful_functions_1.group_subtitles_by_series(subtitles_path)
 
-# Etape 3: Creation de la base de données 
-bdd_path = '../../data/subtitleData.db'
-fonctions_utiles_3.creationBDD(bdd_path)
+# Step 3: Create the database
+db_path = '../../data/subtitleData.db'
+useful_functions_3.create_database(db_path)
 
-# Etape 4 : Insertion des données depuis les fichies des textes dans la base de données
-fonctions_utiles_3.insertionBDD(bdd_path, subtitles_path)
+# Step 4: Insert data from text files into the database
+useful_functions_3.insert_into_database(db_path, subtitles_path)

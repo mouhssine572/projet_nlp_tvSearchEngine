@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware 
 from pydantic import BaseModel
 sys.path.append(os.path.abspath("../search_engine"))
-from search_engine_functions import rechercher_series 
+from search_engine_functions import search_series
 sys.path.append(os.path.abspath("../recom_engine"))
 from prog_recom import recommend_related_series
 from noterSerie import rate_series, fetch_rated_series
@@ -24,12 +24,11 @@ app.add_middleware(
 
 class SearchRequest(BaseModel):
     query: str
-    lang : str
+    lang: str
 
 class RateSeriesRequest(BaseModel):
     serie_name: str
     rating: int
-
 
 @app.get("/series-names")
 def get_series_names():
@@ -43,9 +42,8 @@ def get_series_names():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error fetching series names: {e}")
 
-
 @app.post("/search")
-async def search_series(request: SearchRequest):
+async def search_series_endpoint(request: SearchRequest):
     """
     Endpoint to search for series based on keywords.
     """
@@ -59,7 +57,7 @@ async def search_series(request: SearchRequest):
             keyword_column = 'serie_kw_en'
             embeddings_path = '../precomputed_embeddings_en.plk'
             
-        results = await rechercher_series(request.query, db_path, 'serie_nom', keyword_column, embeddings_path)
+        results = await search_series(request.query, db_path, 'serie_nom', keyword_column, embeddings_path)
 
         formatted_results = [{"serie": result[0], "score": result[1]} for result in results]
 
@@ -67,15 +65,13 @@ async def search_series(request: SearchRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @app.get("/recommend")
 def recommend_series(top_n: int = 10):
-
     try:
         db_path = '../../data/subtitleData.db'
         name_column = 'serie_nom'
         subtitle_column = 'serie_kw_fr'
-        pkl_path = '../precomputed_embeddings_en.plk'       #we use only the english version for the recommendations
+        pkl_path = '../precomputed_embeddings_en.plk'  # we use only the English version for the recommendations
         recommendations = recommend_related_series(db_path, name_column, subtitle_column, pkl_path, top_n=top_n)
         
         series_names = [rec[0] for rec in recommendations]

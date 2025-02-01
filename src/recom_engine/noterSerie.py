@@ -3,8 +3,7 @@ import os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 import utile
 
-
-# Check si 'serie_note' col exist et la creer sinon
+# Check if 'serie_note' column exists and create it if not
 def ensure_rating_column(db_path):
     conn = utile.connect_to_database(db_path)
     cursor = conn.cursor()
@@ -19,9 +18,9 @@ def ensure_rating_column(db_path):
     finally:
         conn.close()
 
-# rater un serie
+# Rate a series
 def rate_series(series_name, rating, db_path):
-    # test is serie_note existe
+    # Check if 'serie_note' exists
     ensure_rating_column(db_path)
 
     if not (1 <= rating <= 10):
@@ -47,8 +46,7 @@ def rate_series(series_name, rating, db_path):
     finally:
         conn.close()
 
-
-# Obtennir touts les series
+# Fetch all rated series
 def fetch_rated_series(db_path):
     conn = utile.connect_to_database(db_path)
     cursor = conn.cursor()
@@ -57,7 +55,7 @@ def fetch_rated_series(db_path):
         cursor.execute("PRAGMA table_info(series);")
         columns = [col[1] for col in cursor.fetchall()]
         if 'serie_note' not in columns:
-            return "aucun series noter"
+            return "No rated series"
 
         # Fetch rated series
         cursor.execute("SELECT serie_nom, serie_note FROM series WHERE serie_note IS NOT NULL;")

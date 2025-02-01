@@ -10,47 +10,45 @@ nltk.download('stopwords')
 stop_words_english = set(stopwords.words('english'))
 stop_words_french = set(stopwords.words('french'))
 
-# Les ressources nécessaires
+# Necessary resources
 nltk.download('wordnet', quiet=True)
-nltk.download('omw-1.4', quiet=True)  # Pour les données multilingues (optionnel)
-nltk.download('averaged_perceptron_tagger', quiet=True)  # Pour le POS tagging
-nltk.download('punkt', quiet=True)  # Pour la tokenisation
+nltk.download('omw-1.4', quiet=True)  # For multilingual data (optional)
+nltk.download('averaged_perceptron_tagger', quiet=True)  # For POS tagging
+nltk.download('punkt', quiet=True)  # For tokenization
 
-# Initialiser le lemmatizer
+# Initialize the lemmatizer
 lemmatizer = WordNetLemmatizer()
 
-
-def detecter_langue(texte):
+def detect_language(text):
     try:
-        # Détecte la langue du texte
-        langue = detect(texte)
-        return langue
+        # Detect the language of the text
+        language = detect(text)
+        return language
     except:
-        # Si la détection échoue, retourner 'unknown'
+        # If detection fails, return 'unknown'
         return 'unknown'
 
-def nettoyer_texte(texte, langue):
-    # Séparer le texte en mots
-    mots = texte.split()
+def clean_text(text, language):
+    # Split the text into words
+    words = text.split()
     
-    # Choisir les stopwords en fonction de la langue
-    if langue == 'en':
+    # Choose stopwords based on the language
+    if language == 'en':
         stop_words = stop_words_english
-    elif langue == 'fr':
+    elif language == 'fr':
         stop_words = stop_words_french
     else:
-        stop_words = set()  # Si la langue n'est pas spécifiée, on ne filtre pas les stopwords
+        stop_words = set()  # If the language is not specified, do not filter stopwords
 
-    # Filtrer les mots en supprimant les stopwords
-    mots_nettoyes = [mot for mot in mots if mot.lower() not in stop_words]
+    # Filter words by removing stopwords
+    cleaned_words = [word for word in words if word.lower() not in stop_words]
 
-    # Rejoindre les mots nettoyés pour reformer le texte
-    return ' '.join(mots_nettoyes)
-
+    # Join the cleaned words to reform the text
+    return ' '.join(cleaned_words)
 
 def get_wordnet_pos(treebank_tag):
     """
-    Mapper les tags POS de NLTK à WordNet.
+    Map NLTK POS tags to WordNet.
     """
     if treebank_tag.startswith('J'):  # Adjective
         return wordnet.ADJ
@@ -65,23 +63,23 @@ def get_wordnet_pos(treebank_tag):
 
 def lemmatize_text(text):
     """
-    Lemmatiser tout le texte donné.
+    Lemmatize the entire given text.
     
-    :param text: Une chaîne de caractères contenant la phrase à lemmatiser.
-    :return: Une chaîne de caractères avec les mots lemmatisés.
+    :param text: A string containing the sentence to lemmatize.
+    :return: A string with lemmatized words.
     """
-    # Tokeniser le texte
+    # Tokenize the text
     words = word_tokenize(text)
     
-    # Associer chaque mot à son tag grammatical
+    # Tag each word with its grammatical tag
     pos_tags = pos_tag(words)
     
-    # Lemmatiser chaque mot en fonction de son tag
+    # Lemmatize each word based on its tag
     lemmatized_words = [
         lemmatizer.lemmatize(word, pos=get_wordnet_pos(tag) or wordnet.NOUN)
         for word, tag in pos_tags
     ]
     
-    # Rejoindre les mots pour former une phrase
+    # Join the words to form a sentence
     return ' '.join(lemmatized_words)
 
