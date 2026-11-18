@@ -3,3 +3,7 @@ trash/
 env/
 docs/
 
+
+# Python
+__pycache__/
+*.pyc
