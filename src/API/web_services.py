@@ -2,6 +2,7 @@ import sys
 import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware 
+from typing import Literal
 from pydantic import BaseModel
 sys.path.append(os.path.abspath("../search_engine"))
 from search_engine_functions import search_series
@@ -24,7 +25,7 @@ app.add_middleware(
 
 class SearchRequest(BaseModel):
     query: str
-    lang: str
+    lang: Literal["fr", "en"]
 
 class RateSeriesRequest(BaseModel):
     serie_name: str
