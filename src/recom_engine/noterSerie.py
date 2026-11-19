@@ -55,7 +55,7 @@ def fetch_rated_series(db_path):
         cursor.execute("PRAGMA table_info(series);")
         columns = [col[1] for col in cursor.fetchall()]
         if 'serie_note' not in columns:
-            return "No rated series"
+            return {}
 
         # Fetch rated series
         cursor.execute("SELECT serie_nom, serie_note FROM series WHERE serie_note IS NOT NULL;")

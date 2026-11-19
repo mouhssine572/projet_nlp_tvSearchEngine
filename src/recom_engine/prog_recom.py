@@ -1,5 +1,4 @@
 import txtai
-import pandas as pd
 import sys
 import os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
@@ -16,10 +15,13 @@ def recommend_related_series(db_path, name_column, subtitle_column, pkl_path, to
         if embeddings is None:
             raise Exception("Embeddings are not properly initialized or loaded.")
 
-        # Fetch ratings data
-        cursor.execute("SELECT serie_nom, serie_note FROM series;")
-        ratings_data = cursor.fetchall()
-        ratings_df = pd.DataFrame(ratings_data, columns=["serie_nom", "serie_note"])
+        # Fetch ratings data (the 'serie_note' column may not exist yet if no series has been rated)
+        cursor.execute("PRAGMA table_info(series);")
+        columns = [col[1] for col in cursor.fetchall()]
+        ratings = {}
+        if 'serie_note' in columns:
+            cursor.execute("SELECT serie_nom, serie_note FROM series;")
+            ratings = {nom: note for nom, note in cursor.fetchall() if note is not None}
 
         # Create a mapping of series names to their index in the rows list
         series_index = {row[0]: idx for idx, row in enumerate(rows)}  # Map serie_nom -> index
@@ -38,7 +40,7 @@ def recommend_related_series(db_path, name_column, subtitle_column, pkl_path, to
                 if result_id != idx:  # Exclude the series itself
                     similar_serie_nom = rows[result_id][0]
                     # Get the rating for the similar series (default to 5.0 if not found)
-                    rating = ratings_df.loc[ratings_df["serie_nom"] == similar_serie_nom, "serie_note"].fillna(5.0).iloc[0]
+                    rating = ratings.get(similar_serie_nom, 5.0)
                     # Add the weighted score to recommendations
                     recommendations.append((similar_serie_nom, score * (rating / 10)))
 

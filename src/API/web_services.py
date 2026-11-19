@@ -71,7 +71,7 @@ def recommend_series(top_n: int = 10):
     try:
         db_path = '../../data/subtitleData.db'
         name_column = 'serie_nom'
-        subtitle_column = 'serie_kw_fr'
+        subtitle_column = 'serie_kw_en'
         pkl_path = '../precomputed_embeddings_en.plk'  # we use only the English version for the recommendations
         recommendations = recommend_related_series(db_path, name_column, subtitle_column, pkl_path, top_n=top_n)
         
