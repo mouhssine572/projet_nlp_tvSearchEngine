@@ -4,6 +4,15 @@ import os
 import pickle
 
 
+# Colonnes de la table 'series' autorisées dans les requêtes SQL construites dynamiquement
+ALLOWED_COLUMNS = {'serie_nom', 'serie_sub_fr', 'serie_sub_en', 'serie_kw_fr', 'serie_kw_en'}
+
+# Fonction pour vérifier qu'un nom de colonne est autorisé avant de l'insérer dans une requête SQL
+def validate_column(column):
+    if column not in ALLOWED_COLUMNS:
+        raise ValueError(f"Invalid column name: {column!r}")
+    return column
+
 # Fonction pour se connecter à une base de données SQLite
 def connect_to_database(db_path):
     return sqlite3.connect(db_path)
@@ -23,6 +32,7 @@ def print_all_series_names(db_path):
 
 # Fonction pour récupérer les sous-titres et les noms des séries (subtitle_column peut etre serie_sub_fr/serie_sub_en)
 def fetch_series_corpus(cursor, subtitle_column):
+    validate_column(subtitle_column)
     cursor.execute(f"SELECT serie_nom, {subtitle_column} FROM series")
     rows = cursor.fetchall()
     series_names = [row[0] for row in rows]
@@ -31,6 +41,7 @@ def fetch_series_corpus(cursor, subtitle_column):
 
 # Fonction pour mettre à jour la base de données avec les mots-clés(keyword_column peut etre serie_kw_fr/serie_sub_en)
 def update_database_with_keywords(conn, cursor, series_names, series_top_terms, keyword_column):
+    validate_column(keyword_column)
     # Ajouter une colonne pour les mots-clés si elle n'existe pas
     try:
         cursor.execute(f"ALTER TABLE series ADD {keyword_column} TEXT;")
@@ -50,6 +61,8 @@ def update_database_with_keywords(conn, cursor, series_names, series_top_terms, 
 
 # Fonction pour récupérer les données des séries depuis la base de données
 def fetch_series_data(cursor, name_column, subtitle_column):
+    validate_column(name_column)
+    validate_column(subtitle_column)
     query = f"SELECT {name_column}, {subtitle_column} FROM series;"
     cursor.execute(query)
     return cursor.fetchall()

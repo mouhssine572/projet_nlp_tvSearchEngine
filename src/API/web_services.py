@@ -3,7 +3,7 @@ import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware 
 from typing import Literal
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 sys.path.append(os.path.abspath("../search_engine"))
 from search_engine_functions import search_series
 sys.path.append(os.path.abspath("../recom_engine"))
@@ -29,7 +29,7 @@ class SearchRequest(BaseModel):
 
 class RateSeriesRequest(BaseModel):
     serie_name: str
-    rating: int
+    rating: int = Field(ge=1, le=10)
 
 @app.get("/series-names")
 def get_series_names():
