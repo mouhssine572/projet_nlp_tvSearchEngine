@@ -4,11 +4,14 @@ import pytest
 import txtai
 
 # Ajout du répertoire 'src' au PYTHONPATH pour que Python puisse trouver les modules dans 'src/'
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../src/search_engine')))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../src')))
 
-from search_engine_functions import preprocess_text
-from search_engine_functions import initialize_embeddings
-from search_engine_functions import index_subtitles
+from utile import preprocess_text
+from utile import initialize_embeddings
+from utile import create_and_save_embeddings
+from utile import load_or_create_embeddings
+
+DB_PATH = os.path.join(os.path.dirname(__file__), 'test_series.db')
 
 
 def test_preprocess_text_basic():
@@ -19,26 +22,27 @@ def test_preprocess_text_basic():
 def test_preprocess_text_vide():
     text = ""
     result = preprocess_text(text)
-    assert result == {''}  # Doit retourner un ensemble vide
+    assert result == {''}
 
 def test_initialize_embeddings():
     embeddings = initialize_embeddings()
     assert isinstance(embeddings, txtai.embeddings.Embeddings)  # Vérifie que l'objet est de type txtai
 
-def test_index_subtitles():
-    embeddings = initialize_embeddings()
-    rows = [(0, "This is the first subtitle."), (1, "This is the second subtitle.")]
-    
-    index_subtitles(embeddings, rows)
-    
-    results = embeddings.search("subtitle", 10)
-    assert len(results) == len(rows)  # On vérifie que deux sous-titres sont bien indexés
+def test_create_and_save_embeddings(tmp_path):
+    pkl_path = tmp_path / "embeddings_test.pkl"
 
-def test_index_subtitles_vides():
-    embeddings = initialize_embeddings()
-    rows = []
-    index_subtitles(embeddings, rows)
-    results = embeddings.search(" ", 10)
-    assert len(results) == 0  # L'index ne doit contenir aucun élément
+    embeddings, rows = create_and_save_embeddings(DB_PATH, 'serie_nom', 'serie_kw_en', str(pkl_path))
 
+    assert pkl_path.exists()  # Le fichier pkl doit être créé
+    assert len(rows) > 0
+    results = embeddings.search("test", len(rows))
+    assert len(results) == len(rows)  # Toutes les séries doivent être indexées
 
+def test_load_or_create_embeddings_charge_le_pkl(tmp_path):
+    pkl_path = str(tmp_path / "embeddings_test.pkl")
+    _, rows_crees = create_and_save_embeddings(DB_PATH, 'serie_nom', 'serie_kw_en', pkl_path)
+
+    embeddings, rows_charges = load_or_create_embeddings(DB_PATH, 'serie_nom', 'serie_kw_en', pkl_path)
+
+    assert embeddings is not None
+    assert rows_charges == rows_crees  # Les données chargées doivent être identiques à celles sauvegardées

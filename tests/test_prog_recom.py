@@ -4,67 +4,21 @@ import pytest
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../src/recom_engine')))
 
-from transformers import AutoTokenizer, AutoModel
-import numpy as np
-import pickle
-import pandas as pd
-
 from prog_recom import recommend_related_series
-from prog_recom import get_embedding
-from prog_recom import precompute_embeddings
+
+DB_PATH = os.path.join(os.path.dirname(__file__), 'test_series.db')
 
 
-def test_get_embedding():
-    """
-    Teste la fonction 'get_embedding' pour s'assurer qu'elle renvoie des embeddings de taille correcte.
-    """
-    model_name = "camembert-base"
-    tokenizer = AutoTokenizer.from_pretrained(model_name)
-    model = AutoModel.from_pretrained(model_name)
-
-    text = "This is a test sentence."
-    embedding = get_embedding(text, tokenizer, model)
-    
-    # Vérifier que l'embedding est un tableau numpy
-    assert isinstance(embedding, np.ndarray), "L'embedding doit être un tableau numpy."
-    
-    # Vérifier que l'embedding a une dimension correcte (ex: 768 pour Camembert)
-    assert embedding.shape == (768,), f"L'embedding doit avoir la forme (768,), mais il a la forme {embedding.shape}."
-
-def test_precompute_embeddings():
-    # Vérifiez si le fichier existe déjà et le supprimez pour un test propre
-    output_file = "tests/precomputed_embeddings_test.pkl"
-    if os.path.exists(output_file):
-        os.remove(output_file)
-    
-    # Appelez la fonction de pré-calcul des embeddings
-    try:
-        db_path = 'tests/test_series.db'
-        precompute_embeddings(db_path, output_file)
-    except Exception as e:
-        pytest.fail(f"Exception raised during precomputing embeddings: {e}")
-    
-    # Vérifiez si le fichier a été créé
-    assert os.path.exists(output_file), "The file precomputed_embeddings_test.pkl was not created."
-
-    # Vérifiez si le fichier contient des données valides
-    with open(output_file, "rb") as f:
-        data = pickle.load(f)
-        assert not data.empty, "The precomputed embeddings file is empty."
-        assert "embeddings" in data.columns, "The embeddings column is missing in the saved data."
-
-def test_recommend_related_series():
+def test_recommend_related_series(tmp_path):
     """
     Teste la fonction de recommandation pour s'assurer qu'elle retourne une liste avec les séries recommandées.
     """
-    # Appeler la fonction recommend_related_series
-    db_path = 'tests/test_series.db'
-    embeddings_path = 'tests/precomputed_embeddings_test.pkl'
-    recommendations = recommend_related_series(db_path, embeddings_path, top_n=5)
+    pkl_path = str(tmp_path / "embeddings_test.pkl")
+    recommendations = recommend_related_series(DB_PATH, 'serie_nom', 'serie_kw_en', pkl_path, top_n=5)
 
     # Vérifier que la fonction retourne une liste de recommandations
     assert isinstance(recommendations, list), "Les recommandations doivent être une liste."
-    assert len(recommendations) > 0, "Les recommandations ne doivent pas être vides."
+    assert 0 < len(recommendations) <= 5, "Les recommandations doivent contenir entre 1 et top_n éléments."
 
     # Vérifier que les recommandations contiennent des tuples (nom de la série, score)
     for rec in recommendations:
@@ -73,7 +27,19 @@ def test_recommend_related_series():
         assert isinstance(rec[0], str), "Le nom de la série doit être une chaîne de caractères."
         assert isinstance(rec[1], float), "Le score de la recommandation doit être un nombre flottant."
 
-    recommendations_df = pd.DataFrame(recommendations, columns=['Serie Name', 'Score'])
-    print("\nTop Recommendations:")
-    print(recommendations_df)
+def test_recommend_related_series_sans_doublons_et_triees(tmp_path):
+    pkl_path = str(tmp_path / "embeddings_test.pkl")
+    recommendations = recommend_related_series(DB_PATH, 'serie_nom', 'serie_kw_en', pkl_path, top_n=5)
 
+    noms = [nom for nom, _ in recommendations]
+    scores = [score for _, score in recommendations]
+    assert len(noms) == len(set(noms)), "Une série ne doit apparaître qu'une seule fois."
+    assert scores == sorted(scores, reverse=True), "Les recommandations doivent être triées par score décroissant."
+
+def test_recommend_related_series_reutilise_le_pkl(tmp_path):
+    pkl_path = str(tmp_path / "embeddings_test.pkl")
+    recommend_related_series(DB_PATH, 'serie_nom', 'serie_kw_en', pkl_path, top_n=5)
+    assert os.path.exists(pkl_path), "Le fichier d'embeddings doit être créé au premier appel."
+
+    recommendations = recommend_related_series(DB_PATH, 'serie_nom', 'serie_kw_en', pkl_path, top_n=5)
+    assert len(recommendations) > 0
