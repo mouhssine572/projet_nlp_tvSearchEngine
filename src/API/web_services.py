@@ -1,18 +1,13 @@
-import sys
 import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware 
 from typing import Literal
 from pydantic import BaseModel, Field
-SRC_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-sys.path.append(SRC_DIR)
-sys.path.append(os.path.join(SRC_DIR, "search_engine"))
-sys.path.append(os.path.join(SRC_DIR, "recom_engine"))
-from config import DB_PATH, EMBEDDINGS_PATHS
-from search_engine_functions import search_series
-from prog_recom import recommend_related_series
-from noterSerie import rate_series, fetch_rated_series
-from utile import print_all_series_names
+from src.config import DB_PATH, EMBEDDINGS_PATHS
+from src.search_engine.search_engine_functions import search_series
+from src.recom_engine.prog_recom import recommend_related_series
+from src.recom_engine.noterSerie import rate_series, fetch_rated_series
+from src.utile import print_all_series_names
 
 app = FastAPI()
 

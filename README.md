@@ -60,7 +60,7 @@ env\Scripts\activate
 # Linux / macOS
 source env/bin/activate
 
-pip install -r requirements.txt
+pip install -e ".[dev]"
 ```
 
 ## Préparation des données
@@ -83,11 +83,10 @@ Les fichiers d'embeddings (`precomputed_embeddings_*.plk`) sont générés autom
 
 ### API
 
-L'API doit être lancée **depuis le dossier `src/API`** (les chemins sont relatifs) :
+Depuis la racine du projet (après `pip install -e .`) :
 
 ```bash
-cd src/API
-uvicorn web_services:app --reload
+uvicorn src.API.web_services:app --reload
 ```
 
 L'API est alors disponible sur `http://127.0.0.1:8000` et sa documentation interactive sur `http://127.0.0.1:8000/docs`.

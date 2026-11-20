@@ -3,7 +3,7 @@ import numpy as np
 import sqlite3
 from nltk.corpus import stopwords
 import nltk
-import utile 
+from src import utile
 
 # Function to download stopwords
 def download_stopwords(language):

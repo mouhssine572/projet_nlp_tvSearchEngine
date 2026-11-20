@@ -1,9 +1,6 @@
 import txtai
 from fastapi import HTTPException
-import sys
-import os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-import utile
+from src import utile
 
 # Search function with a query in French
 async def search_series(query, db_path, name_column, subtitle_column, pkl_path):

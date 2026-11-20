@@ -7,3 +7,4 @@ docs/
 # Python
 __pycache__/
 *.pyc
+*.egg-info/

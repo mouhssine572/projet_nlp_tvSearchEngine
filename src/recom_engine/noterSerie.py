@@ -1,7 +1,4 @@
-import sys
-import os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-import utile
+from src import utile
 
 # Check if 'serie_note' column exists and create it if not
 def ensure_rating_column(db_path):

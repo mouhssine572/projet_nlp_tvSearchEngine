@@ -1,12 +1,8 @@
-import sys
 import os
 import pytest
 import txtai
 
-# Ajout du répertoire 'src' au PYTHONPATH pour que Python puisse trouver les modules dans 'src/'
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../src')))
-
-from utile import preprocess_text
+from src.utile import preprocess_text
 from utile import initialize_embeddings
 from utile import create_and_save_embeddings
 from utile import load_or_create_embeddings

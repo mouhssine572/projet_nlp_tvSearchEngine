@@ -1,17 +1,11 @@
-import sys
 import os
 import sqlite3
 import pytest
 from pydantic import ValidationError
 
-# Ajout des répertoires de 'src' au PYTHONPATH pour que Python puisse trouver les modules
-SRC = os.path.abspath(os.path.join(os.path.dirname(__file__), '../src'))
-for sous_dossier in ('', 'search_engine', 'recom_engine', 'API'):
-    sys.path.insert(0, os.path.join(SRC, sous_dossier))
-
-from web_services import SearchRequest, RateSeriesRequest
-from noterSerie import rate_series
-from utile import validate_column, fetch_series_data, fetch_series_corpus
+from src.API.web_services import SearchRequest, RateSeriesRequest
+from src.recom_engine.noterSerie import rate_series
+from src.utile import validate_column, fetch_series_data, fetch_series_corpus
 
 DB_PATH = os.path.join(os.path.dirname(__file__), 'test_series.db')
 

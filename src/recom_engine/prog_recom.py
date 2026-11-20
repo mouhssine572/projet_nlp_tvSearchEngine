@@ -1,8 +1,5 @@
 import txtai
-import sys
-import os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-import utile
+from src import utile
 
 def recommend_related_series(db_path, name_column, subtitle_column, pkl_path, top_n=10):
     conn = utile.connect_to_database(db_path)

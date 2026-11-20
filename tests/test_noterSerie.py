@@ -1,14 +1,9 @@
-import sys
-import os
 import pytest
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../src')))
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../src/recom_engine')))
-
-from utile import print_all_series_names
-from noterSerie import ensure_rating_column
-from noterSerie import rate_series
-from noterSerie import fetch_rated_series
+from src.utile import print_all_series_names
+from src.recom_engine.noterSerie import ensure_rating_column
+from src.recom_engine.noterSerie import rate_series
+from src.recom_engine.noterSerie import fetch_rated_series
 
 def test_print_all_series_names():
     db_path = 'tests/test_series.db'

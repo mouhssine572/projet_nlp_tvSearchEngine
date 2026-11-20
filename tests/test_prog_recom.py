@@ -1,10 +1,7 @@
-import sys
 import os
 import pytest
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../src/recom_engine')))
-
-from prog_recom import recommend_related_series
+from src.recom_engine.prog_recom import recommend_related_series
 
 DB_PATH = os.path.join(os.path.dirname(__file__), 'test_series.db')
 

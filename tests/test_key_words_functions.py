@@ -1,12 +1,7 @@
-import sys
-import os
 import pytest
 
-# Ajout du répertoire 'src' au PYTHONPATH pour que Python puisse trouver les modules dans 'src/'
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../src/search_engine')))
-
-from key_words_functions import compute_tfidf
-from key_words_functions import download_stopwords
+from src.search_engine.key_words_functions import compute_tfidf
+from src.search_engine.key_words_functions import download_stopwords
 
 def test_download_stopwords():
     """

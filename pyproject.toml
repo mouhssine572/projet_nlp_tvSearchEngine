@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tvsearchengine"
+version = "0.1.0"
+description = "Moteur de recherche et de recommandation de séries TV basé sur leurs sous-titres"
+requires-python = ">=3.10"
+dependencies = [
+    "pysrt",
+    "charset-normalizer",
+    "nltk",
+    "langdetect",
+    "chardet",
+    "scikit-learn",
+    "numpy",
+    "txtai",
+    "fastapi",
+    "uvicorn",
+    "colorama",
+    "gensim",
+    "pandas",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
