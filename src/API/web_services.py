@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware 
 from typing import Literal
@@ -7,9 +8,19 @@ from src.config import DB_PATH, EMBEDDINGS_PATHS
 from src.search_engine.search_engine_functions import search_series
 from src.recom_engine.prog_recom import recommend_related_series
 from src.recom_engine.series_rating import rate_series, fetch_rated_series
-from src.utile import print_all_series_names
+from src.utile import print_all_series_names, load_or_create_embeddings
 
-app = FastAPI()
+# Embeddings (and their rows) per language, loaded once when the API starts
+EMBEDDINGS = {}
+
+@asynccontextmanager
+async def lifespan(app):
+    for lang, pkl_path in EMBEDDINGS_PATHS.items():
+        EMBEDDINGS[lang] = load_or_create_embeddings(DB_PATH, 'serie_nom', f'serie_kw_{lang}', pkl_path)
+    yield
+    EMBEDDINGS.clear()
+
+app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -40,7 +51,7 @@ def get_series_names():
         raise HTTPException(status_code=500, detail=f"Error fetching series names: {e}")
 
 @app.post("/search")
-async def search_series_endpoint(request: SearchRequest):
+def search_series_endpoint(request: SearchRequest):
     """
     Endpoint to search for series based on keywords.
     """
@@ -50,7 +61,8 @@ async def search_series_endpoint(request: SearchRequest):
         keyword_column = f'serie_kw_{request.lang}'
         embeddings_path = EMBEDDINGS_PATHS[request.lang]
 
-        results = await search_series(request.query, db_path, 'serie_nom', keyword_column, embeddings_path)
+        embeddings, rows = EMBEDDINGS[request.lang]
+        results = search_series(request.query, db_path, 'serie_nom', keyword_column, embeddings_path, embeddings, rows)
 
         formatted_results = [{"serie": result[0], "score": result[1]} for result in results]
 
@@ -65,7 +77,9 @@ def recommend_series(top_n: int = 10):
         name_column = 'serie_nom'
         subtitle_column = 'serie_kw_en'
         pkl_path = EMBEDDINGS_PATHS['en']  # we use only the English version for the recommendations
-        recommendations = recommend_related_series(db_path, name_column, subtitle_column, pkl_path, top_n=top_n)
+        embeddings, rows = EMBEDDINGS['en']
+        recommendations = recommend_related_series(db_path, name_column, subtitle_column, pkl_path, top_n=top_n,
+                                                   embeddings=embeddings, rows=rows)
         
         series_names = [rec[0] for rec in recommendations]
         return {"recommendations": series_names}

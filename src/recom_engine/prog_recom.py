@@ -1,12 +1,12 @@
-import txtai
 from src import utile
 
-def recommend_related_series(db_path, name_column, subtitle_column, pkl_path, top_n=10):
+# embeddings and rows can be passed preloaded to avoid reading the pkl on each call
+def recommend_related_series(db_path, name_column, subtitle_column, pkl_path, top_n=10, embeddings=None, rows=None):
     conn = utile.connect_to_database(db_path)
     cursor = conn.cursor()
     try:
-        # Load or create embeddings using the utility function
-        embeddings, rows = utile.load_or_create_embeddings(db_path, name_column, subtitle_column, pkl_path)
+        if embeddings is None or rows is None:
+            embeddings, rows = utile.load_or_create_embeddings(db_path, name_column, subtitle_column, pkl_path)
 
         # Ensure embeddings are properly loaded
         if embeddings is None:

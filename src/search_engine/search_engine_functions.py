@@ -1,14 +1,11 @@
-import txtai
 from fastapi import HTTPException
 from src import utile
 
-# Search function with a query in French
-async def search_series(query, db_path, name_column, subtitle_column, pkl_path):
-    conn = utile.connect_to_database(db_path)
-    cursor = conn.cursor()
+# Search function; embeddings and rows can be passed preloaded to avoid reading the pkl on each call
+def search_series(query, db_path, name_column, subtitle_column, pkl_path, embeddings=None, rows=None):
     try:
-        # Load or create embeddings
-        embeddings, rows = utile.load_or_create_embeddings(db_path, name_column, subtitle_column, pkl_path)
+        if embeddings is None or rows is None:
+            embeddings, rows = utile.load_or_create_embeddings(db_path, name_column, subtitle_column, pkl_path)
 
         if embeddings is None or not callable(getattr(embeddings, "search", None)):
             raise Exception("Embeddings are not properly initialized or loaded.")
@@ -45,6 +42,3 @@ async def search_series(query, db_path, name_column, subtitle_column, pkl_path):
         return top_3_results
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error during search: {e}")
-    finally:
-        if conn:
-            conn.close()

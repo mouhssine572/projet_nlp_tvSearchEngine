@@ -19,7 +19,6 @@ dependencies = [
     "uvicorn",
     "colorama",
     "gensim",
-    "pandas",
 ]
 
 [project.optional-dependencies]
