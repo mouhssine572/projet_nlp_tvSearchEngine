@@ -28,8 +28,8 @@ tvSearchEngine/
 │   └── subtitleData.db          # base générée par le pipeline
 ├── src/
 │   ├── utile.py                 # fonctions partagées (BDD, embeddings)
-│   ├── precomputed_embeddings_fr.plk
-│   ├── precomputed_embeddings_en.plk
+│   ├── precomputed_embeddings_fr.pkl
+│   ├── precomputed_embeddings_en.pkl
 │   ├── data_cleaning/           # pipeline : dézippage, nettoyage, détection de langue, création BDD
 │   ├── search_engine/           # extraction TF-IDF + moteur de recherche
 │   ├── recom_engine/            # notation et recommandation
@@ -45,7 +45,7 @@ tvSearchEngine/
 4. **Regroupement** des sous-titres par série et par langue (`subtitles_fr.txt`, `subtitles_en.txt`).
 5. **Insertion** dans la base SQLite (`series` : `serie_nom`, `serie_sub_fr`, `serie_sub_en`).
 6. **Extraction des mots-clés** TF-IDF (`serie_kw_fr`, `serie_kw_en`).
-7. **Calcul des embeddings** txtai, mis en cache dans les fichiers `.plk`.
+7. **Calcul des embeddings** txtai, mis en cache dans les fichiers `.pkl`.
 
 ## Installation
 
@@ -77,7 +77,7 @@ cd ../search_engine
 python extract_key_words.py
 ```
 
-Les fichiers d'embeddings (`precomputed_embeddings_*.plk`) sont générés automatiquement à la première recherche s'ils n'existent pas.
+Les fichiers d'embeddings (`precomputed_embeddings_*.pkl`) sont générés automatiquement à la première recherche s'ils n'existent pas.
 
 ## Lancement
 

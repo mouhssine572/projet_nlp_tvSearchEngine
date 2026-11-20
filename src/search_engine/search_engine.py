@@ -8,7 +8,7 @@ async def main():
     query = input("Enter keywords: ")
     
     # Wait for the asynchronous function to return the result
-    top_3_results = await search_engine_functions.search_series(query, db_path, 'serie_nom', 'serie_kw_fr', '../precomputed_embeddings_fr.plk')
+    top_3_results = await search_engine_functions.search_series(query, db_path, 'serie_nom', 'serie_kw_fr', '../precomputed_embeddings_fr.pkl')
 
     print("Top 3 search results:")
     for series_name, score in top_3_results:

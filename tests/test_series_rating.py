@@ -1,9 +1,9 @@
 import pytest
 
 from src.utile import print_all_series_names
-from src.recom_engine.noterSerie import ensure_rating_column
-from src.recom_engine.noterSerie import rate_series
-from src.recom_engine.noterSerie import fetch_rated_series
+from src.recom_engine.series_rating import ensure_rating_column
+from src.recom_engine.series_rating import rate_series
+from src.recom_engine.series_rating import fetch_rated_series
 
 def test_print_all_series_names():
     db_path = 'tests/test_series.db'

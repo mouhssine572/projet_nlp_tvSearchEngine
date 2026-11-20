@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from src.API.web_services import SearchRequest, RateSeriesRequest
-from src.recom_engine.noterSerie import rate_series
+from src.recom_engine.series_rating import rate_series
 from src.utile import validate_column, fetch_series_data, fetch_series_corpus
 
 DB_PATH = os.path.join(os.path.dirname(__file__), 'test_series.db')

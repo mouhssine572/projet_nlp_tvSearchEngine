@@ -4,7 +4,7 @@ if __name__ == "__main__":
     db_path = '../../data/subtitleData.db'
     name_column = 'serie_nom'
     subtitle_column = 'serie_sub_fr'
-    pkl_path = '../precomputed_embeddings_fr.plk'
+    pkl_path = '../precomputed_embeddings_fr.pkl'
     top_n = 10
 
     try:

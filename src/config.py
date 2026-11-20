@@ -10,6 +10,6 @@ TEST_DB_PATH = DATA_DIR / "test_series.db"
 SUBTITLES_DIR = DATA_DIR / "subtitles"
 
 EMBEDDINGS_PATHS = {
-    "fr": SRC_DIR / "precomputed_embeddings_fr.plk",
-    "en": SRC_DIR / "precomputed_embeddings_en.plk",
+    "fr": SRC_DIR / "precomputed_embeddings_fr.pkl",
+    "en": SRC_DIR / "precomputed_embeddings_en.pkl",
 }

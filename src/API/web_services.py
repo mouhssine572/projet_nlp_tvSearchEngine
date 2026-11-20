@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from src.config import DB_PATH, EMBEDDINGS_PATHS
 from src.search_engine.search_engine_functions import search_series
 from src.recom_engine.prog_recom import recommend_related_series
-from src.recom_engine.noterSerie import rate_series, fetch_rated_series
+from src.recom_engine.series_rating import rate_series, fetch_rated_series
 from src.utile import print_all_series_names
 
 app = FastAPI()
