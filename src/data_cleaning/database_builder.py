@@ -1,4 +1,4 @@
-import useful_functions_1
+from encoding_utils import detect_encoding
 import sqlite3
 import os
 
@@ -37,13 +37,13 @@ def insert_into_database(db_path, subtitles_path):
                 # Check if it's a text file
                 if os.path.isfile(subtitle_file_path) and subtitle_file.endswith('fr.txt'):
                     print(f"Processing file: {subtitle_file}")
-                    file_encoding = useful_functions_1.detect_encoding(subtitle_file_path)
+                    file_encoding = detect_encoding(subtitle_file_path)
                     with open(subtitle_file_path, 'r', encoding=file_encoding) as f:
                         content_fr = f.read()  # Read the file content
 
                 if os.path.isfile(subtitle_file_path) and subtitle_file.endswith('en.txt'):
                     print(f"Processing file: {subtitle_file}")
-                    file_encoding = useful_functions_1.detect_encoding(subtitle_file_path)
+                    file_encoding = detect_encoding(subtitle_file_path)
                     with open(subtitle_file_path, 'r', encoding=file_encoding) as f:
                         content_en = f.read()  # Read the file content
 

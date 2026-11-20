@@ -1,12 +1,7 @@
-from langdetect import detect, detect_langs
 import os
-import chardet
-
-def detect_encoding(file_path):
-    with open(file_path, 'rb') as f:
-        raw_data = f.read()
-        result = chardet.detect(raw_data)
-        return result['encoding']
+import sys
+from langdetect import detect, detect_langs
+from encoding_utils import detect_encoding
 
 def detect_file_language(file_path):
     """
@@ -35,13 +30,15 @@ def detect_file_language(file_path):
     except Exception as e:
         raise RuntimeError(f"An error occurred during reading or detection: {e}")
 
-file_path = "C:\\Users\\Etudiant\\Documents\\GitHub\\SAE_S5\\data\\subtitles\\bionicwoman\\Bionic.Woman.102.xor.VF.srt"
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("Usage: python LanguageClassifier.py <subtitle_file>")
 
-try:
-    detected_language, possible_languages = detect_file_language(file_path)
-    print(f"Detected language: {detected_language}")
-    print("Possible languages with scores:")
-    for lang in possible_languages:
-        print(f"  {lang}")
-except Exception as e:
-    print(e)
+    try:
+        detected_language, possible_languages = detect_file_language(sys.argv[1])
+        print(f"Detected language: {detected_language}")
+        print("Possible languages with scores:")
+        for lang in possible_languages:
+            print(f"  {lang}")
+    except Exception as e:
+        print(e)

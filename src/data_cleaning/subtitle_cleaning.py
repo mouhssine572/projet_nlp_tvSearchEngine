@@ -2,12 +2,7 @@ import pysrt
 import re
 import os
 from charset_normalizer import detect
-
-# Function to detect file encoding
-def detect_encoding(file_path):
-    with open(file_path, 'rb') as f:
-        result = detect(f.read())
-    return result['encoding']
+from encoding_utils import detect_encoding
 
 # Function to detect the language of a file
 def detect_file_language(file_path, encoding):
