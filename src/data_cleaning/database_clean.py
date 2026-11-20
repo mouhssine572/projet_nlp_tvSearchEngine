@@ -1,7 +1,11 @@
-import fonctions_utiles_4
+import os
+import sys
 import sqlite3
+import fonctions_utiles_4
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+from config import DB_PATH
 
-bdd_path = '../../data/subtitleData.db'
+bdd_path = DB_PATH
 
 try:
     conn = sqlite3.connect(bdd_path)

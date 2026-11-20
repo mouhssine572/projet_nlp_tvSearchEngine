@@ -4,14 +4,15 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware 
 from typing import Literal
 from pydantic import BaseModel, Field
-sys.path.append(os.path.abspath("../search_engine"))
+SRC_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.append(SRC_DIR)
+sys.path.append(os.path.join(SRC_DIR, "search_engine"))
+sys.path.append(os.path.join(SRC_DIR, "recom_engine"))
+from config import DB_PATH, EMBEDDINGS_PATHS
 from search_engine_functions import search_series
-sys.path.append(os.path.abspath("../recom_engine"))
 from prog_recom import recommend_related_series
 from noterSerie import rate_series, fetch_rated_series
-sys.path.append(os.path.abspath(".."))
 from utile import print_all_series_names
-sys.path.append(os.path.abspath("../../data"))
 
 app = FastAPI()
 
@@ -37,7 +38,7 @@ def get_series_names():
     Endpoint to fetch all series names for the dropdown.
     """
     try:
-        db_path = '../../data/subtitleData.db'
+        db_path = DB_PATH
         series_names = print_all_series_names(db_path)
         return {"series": series_names}
     except Exception as e:
@@ -49,15 +50,11 @@ async def search_series_endpoint(request: SearchRequest):
     Endpoint to search for series based on keywords.
     """
     try:
-        db_path = '../../data/subtitleData.db'
+        db_path = DB_PATH
 
-        if request.lang == "fr":
-            keyword_column = 'serie_kw_fr'
-            embeddings_path = '../precomputed_embeddings_fr.plk'
-        elif request.lang == "en":
-            keyword_column = 'serie_kw_en'
-            embeddings_path = '../precomputed_embeddings_en.plk'
-            
+        keyword_column = f'serie_kw_{request.lang}'
+        embeddings_path = EMBEDDINGS_PATHS[request.lang]
+
         results = await search_series(request.query, db_path, 'serie_nom', keyword_column, embeddings_path)
 
         formatted_results = [{"serie": result[0], "score": result[1]} for result in results]
@@ -69,10 +66,10 @@ async def search_series_endpoint(request: SearchRequest):
 @app.get("/recommend")
 def recommend_series(top_n: int = 10):
     try:
-        db_path = '../../data/subtitleData.db'
+        db_path = DB_PATH
         name_column = 'serie_nom'
         subtitle_column = 'serie_kw_en'
-        pkl_path = '../precomputed_embeddings_en.plk'  # we use only the English version for the recommendations
+        pkl_path = EMBEDDINGS_PATHS['en']  # we use only the English version for the recommendations
         recommendations = recommend_related_series(db_path, name_column, subtitle_column, pkl_path, top_n=top_n)
         
         series_names = [rec[0] for rec in recommendations]
@@ -86,7 +83,7 @@ def rate_a_series(request: RateSeriesRequest):
     Endpoint to rate a series.
     """
     try:
-        db_path = '../../data/subtitleData.db'
+        db_path = DB_PATH
         rate_series(request.serie_name, request.rating, db_path)
         return {"message": f"Successfully rated '{request.serie_name}' with a score of {request.rating}."}
     except Exception as e:
@@ -98,7 +95,7 @@ def get_rated_series():
     Endpoint to fetch all rated series.
     """
     try:
-        db_path = '../../data/subtitleData.db'
+        db_path = DB_PATH
         rated_series = fetch_rated_series(db_path)  
         
         formatted_results = [{"serie": name, "rating": rating} for name, rating in rated_series.items()]

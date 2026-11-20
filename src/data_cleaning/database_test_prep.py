@@ -1,4 +1,8 @@
+import os
+import sys
 import sqlite3
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+from config import DB_PATH, TEST_DB_PATH
 
 def create_test_database(db_path, test_db_path, series_names):
     # Connect to the main database
@@ -43,8 +47,8 @@ series_names = ['breakingbad', 'lost', 'californication', 'thevampirediaries',
                 'futurama', 'dexter']
 
 # Paths to the databases
-db_path = '../../data/subtitleData.db'
-test_db_path = '../../data/test_series.db'
+db_path = DB_PATH
+test_db_path = TEST_DB_PATH
 
 # Create the test database
 create_test_database(db_path, test_db_path, series_names)
