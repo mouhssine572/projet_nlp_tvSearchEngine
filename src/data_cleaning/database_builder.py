@@ -6,7 +6,10 @@ from encoding_utils import detect_encoding
 logger = logging.getLogger(__name__)
 
 def create_database(db_path):
-    # Create the series table with 3 columns: serie_id, serie_name, serie_sub
+    """
+    Creates the 'series' table (serie_id, serie_name, serie_sub_fr, serie_sub_en) in the SQLite
+    database located at db_path, if it does not already exist.
+    """
     conn = sqlite3.connect(db_path)
     cur = conn.cursor()
 
@@ -22,6 +25,10 @@ def create_database(db_path):
     conn.close()
 
 def insert_into_database(db_path, subtitles_path):
+    """
+    Inserts one row per series folder found in subtitles_path, filled with the content of its
+    grouped French (*fr.txt) and English (*en.txt) subtitle files.
+    """
     # Connect to the database
     conn = sqlite3.connect(db_path)
     cur = conn.cursor()

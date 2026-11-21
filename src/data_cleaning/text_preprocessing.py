@@ -20,6 +20,10 @@ nltk.download('punkt', quiet=True)  # For tokenization
 lemmatizer = WordNetLemmatizer()
 
 def detect_language(text):
+    """
+    Returns the language code detected by langdetect (e.g. 'fr', 'en'), or 'unknown' if
+    detection fails.
+    """
     try:
         # Detect the language of the text
         language = detect(text)
@@ -29,6 +33,10 @@ def detect_language(text):
         return 'unknown'
 
 def clean_text(text, language):
+    """
+    Removes the stopwords of the given language ('fr' or 'en') from the text.
+    For any other language, the text is returned without filtering.
+    """
     # Split the text into words
     words = text.split()
     

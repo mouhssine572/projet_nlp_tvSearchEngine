@@ -7,8 +7,12 @@ from encoding_utils import detect_encoding
 
 logger = logging.getLogger(__name__)
 
-# Function to detect the language of a file
 def detect_file_language(file_path, encoding):
+    """
+    Reads the file at file_path with the given encoding and returns the charset_normalizer
+    detection result, whose 'language' key holds the detected language.
+    Raises FileNotFoundError if the file does not exist.
+    """
     # Check if the file exists
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"The specified file does not exist: {file_path}")
@@ -30,8 +34,11 @@ def detect_file_language(file_path, encoding):
         # Handle any error that may occur during reading or detection
         raise RuntimeError(f"An error occurred during reading or detection: {e}")
 
-# Function to clean basic text (remove non-alphabetic characters)
 def clean_text(text):
+    """
+    Lowercases the text and removes HTML tags, parentheses, non-alphabetic characters
+    (accented letters and apostrophes are kept) and redundant whitespace.
+    """
     text = text.lower()  # Convert to lowercase
     text = re.sub(r'<.*?>', '', text)  # Remove HTML tags
     text = re.sub(r'[()]', '', text)  # Remove parentheses
@@ -41,6 +48,10 @@ def clean_text(text):
     return text
 
 def clean_subtitles(file_path):
+    """
+    Loads the .srt file at file_path, cleans each subtitle with clean_text and returns
+    them joined into a single string.
+    """
     # Load subtitles with detected encoding
     encoding = detect_encoding(file_path)
     subs = pysrt.open(file_path, encoding=encoding)
@@ -58,6 +69,9 @@ def clean_subtitles(file_path):
     return full_cleaned_text
 
 def create_text_file(file_path, content):
+    """
+    Writes content to file_path in UTF-8. Errors are logged instead of raised.
+    """
     try:
         with open(file_path, 'w', encoding='utf-8') as file:
             file.write(content)
@@ -66,6 +80,10 @@ def create_text_file(file_path, content):
         logger.error("Error creating the file %s: %s", file_path, e)
 
 def create_subtitles_file(folder_path, file_name, content):
+    """
+    Writes content to folder_path/file_name in UTF-8, creating the folder if needed.
+    Returns the path of the created file, or None if the writing failed.
+    """
     # Check if the folder exists, otherwise create it
     if not os.path.exists(folder_path):
         os.makedirs(folder_path)
@@ -84,6 +102,10 @@ def create_subtitles_file(folder_path, file_name, content):
         return None
 
 def group_subtitles_by_series(folder_path):
+    """
+    For each series folder in folder_path, cleans every .srt file and groups them by language
+    into subtitles_fr.txt and subtitles_en.txt. Files that cannot be processed are skipped.
+    """
     ignored_files = 0  # Counter for ignored files
 
     for series_folder in os.listdir(folder_path):

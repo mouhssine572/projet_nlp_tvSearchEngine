@@ -8,6 +8,10 @@ from config import DB_PATH, TEST_DB_PATH
 logger = logging.getLogger(__name__)
 
 def create_test_database(db_path, test_db_path, series_names):
+    """
+    Copies the rows of the given series from the main database at db_path into a smaller
+    test database at test_db_path, creating its 'series' table if needed.
+    """
     # Connect to the main database
     conn_main = sqlite3.connect(db_path)
     cursor_main = conn_main.cursor()
