@@ -100,6 +100,8 @@ def rate_a_series(request: RateSeriesRequest):
         db_path = DB_PATH
         rate_series(request.serie_name, request.rating, db_path)
         return {"message": f"Successfully rated '{request.serie_name}' with a score of {request.rating}."}
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error while rating the series: {e}")
 
