@@ -1,7 +1,10 @@
+import logging
 import os
 import sys
 from langdetect import detect, detect_langs
 from encoding_utils import detect_encoding
+
+logger = logging.getLogger(__name__)
 
 def detect_file_language(file_path):
     """
@@ -13,7 +16,7 @@ def detect_file_language(file_path):
     try:
         # Detect encoding
         encoding = detect_encoding(file_path)
-        print(f"Detected encoding: {encoding}")
+        logger.debug("Detected encoding: %s", encoding)
 
         # Read the file content with the detected encoding
         with open(file_path, 'r', encoding=encoding) as file:
@@ -34,11 +37,10 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("Usage: python LanguageClassifier.py <subtitle_file>")
 
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     try:
         detected_language, possible_languages = detect_file_language(sys.argv[1])
-        print(f"Detected language: {detected_language}")
-        print("Possible languages with scores:")
-        for lang in possible_languages:
-            print(f"  {lang}")
+        logger.info("Detected language: %s", detected_language)
+        logger.info("Possible languages with scores: %s", ", ".join(str(lang) for lang in possible_languages))
     except Exception as e:
-        print(e)
+        logger.error(e)

@@ -1,3 +1,4 @@
+import logging
 import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
@@ -10,11 +11,15 @@ from src.recom_engine.prog_recom import recommend_related_series
 from src.recom_engine.series_rating import rate_series, fetch_rated_series
 from src.utile import print_all_series_names, load_or_create_embeddings
 
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger(__name__)
+
 # Embeddings (and their rows) per language, loaded once when the API starts
 EMBEDDINGS = {}
 
 @asynccontextmanager
 async def lifespan(app):
+    logger.info("FastAPI is running in directory: %s", os.getcwd())
     for lang, pkl_path in EMBEDDINGS_PATHS.items():
         EMBEDDINGS[lang] = load_or_create_embeddings(DB_PATH, 'serie_nom', f'serie_kw_{lang}', pkl_path)
     yield
@@ -111,5 +116,3 @@ def get_rated_series():
         return {"rated_series": formatted_results}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error while fetching rated series: {e}")
-
-print(f"FastAPI is running in directory: {os.getcwd()}")

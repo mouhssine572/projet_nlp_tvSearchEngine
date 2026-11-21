@@ -1,8 +1,11 @@
-import pysrt
-import re
+import logging
 import os
+import re
+import pysrt
 from charset_normalizer import detect
 from encoding_utils import detect_encoding
+
+logger = logging.getLogger(__name__)
 
 # Function to detect the language of a file
 def detect_file_language(file_path, encoding):
@@ -58,9 +61,9 @@ def create_text_file(file_path, content):
     try:
         with open(file_path, 'w', encoding='utf-8') as file:
             file.write(content)
-        print(f"File successfully created: {file_path}")
+        logger.info("File successfully created: %s", file_path)
     except Exception as e:
-        print(f"Error creating the file: {e}")
+        logger.error("Error creating the file %s: %s", file_path, e)
 
 def create_subtitles_file(folder_path, file_name, content):
     # Check if the folder exists, otherwise create it
@@ -74,10 +77,10 @@ def create_subtitles_file(folder_path, file_name, content):
     try:
         with open(file_path, "w", encoding="utf-8") as file:
             file.write(content)
-        print(f"File successfully created: {file_path}")
+        logger.info("File successfully created: %s", file_path)
         return file_path
     except Exception as e:
-        print(f"Error creating the file: {e}")
+        logger.error("Error creating the file %s: %s", file_path, e)
         return None
 
 def group_subtitles_by_series(folder_path):
@@ -88,7 +91,7 @@ def group_subtitles_by_series(folder_path):
 
         # Check that it's a folder
         if os.path.isdir(series_path):
-            print(f"Processing series: {series_folder}")
+            logger.info("Processing series: %s", series_folder)
             corpus_fr = "fr: "      # Corpus of French subtitles for this series
             corpus_en = "en: "      # Corpus of English subtitles for this series
 
@@ -98,7 +101,7 @@ def group_subtitles_by_series(folder_path):
 
                 # Check that it's an .srt subtitle file
                 if os.path.isfile(file_path) and filename.endswith(".srt"):
-                    print(f"Processing file: {filename}") 
+                    logger.info("Processing file: %s", filename)
                     try:
                         encoding = detect_encoding(file_path)
                         file_language = detect_file_language(file_path, encoding)
@@ -113,7 +116,7 @@ def group_subtitles_by_series(folder_path):
                             corpus_en += cleaned_content + "\n\n"
 
                     except Exception as e:
-                        print(f"Error processing file {filename}: {e}")
+                        logger.warning("Error processing file %s: %s", filename, e)
                         ignored_files += 1  # Increment the counter of ignored files
                         continue  # Ignore the file and move to the next one
 
@@ -123,6 +126,6 @@ def group_subtitles_by_series(folder_path):
             if corpus_en:
                 create_subtitles_file(series_path, "subtitles_en.txt", corpus_en)
     
-    print(f"Subtitles have been grouped for each series. {ignored_files} file(s) were ignored.")
+    logger.info("Subtitles have been grouped for each series. %d file(s) were ignored.", ignored_files)
 
 

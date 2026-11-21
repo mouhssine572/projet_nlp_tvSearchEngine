@@ -1,7 +1,10 @@
-import sqlite3
-import txtai.embeddings
+import logging
 import os
 import pickle
+import sqlite3
+import txtai.embeddings
+
+logger = logging.getLogger(__name__)
 
 
 # Colonnes de la table 'series' autorisées dans les requêtes SQL construites dynamiquement
@@ -45,9 +48,9 @@ def update_database_with_keywords(conn, cursor, series_names, series_top_terms, 
     # Ajouter une colonne pour les mots-clés si elle n'existe pas
     try:
         cursor.execute(f"ALTER TABLE series ADD {keyword_column} TEXT;")
-        print(f"Colonne '{keyword_column}' ajoutée à la table 'series'.")
+        logger.info("Colonne '%s' ajoutée à la table 'series'.", keyword_column)
     except sqlite3.OperationalError:
-        print(f"La colonne '{keyword_column}' existe déjà.")
+        logger.info("La colonne '%s' existe déjà.", keyword_column)
     
     # Mettre à jour la base de données avec les mots-clés
     for idx, keywords in series_top_terms.items():

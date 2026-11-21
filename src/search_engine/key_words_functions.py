@@ -1,9 +1,12 @@
+import logging
 from sklearn.feature_extraction.text import TfidfVectorizer
 import numpy as np
 import sqlite3
 from nltk.corpus import stopwords
 import nltk
 from src import utile
+
+logger = logging.getLogger(__name__)
 
 # Function to download stopwords
 def download_stopwords(language):
@@ -34,7 +37,7 @@ def process_subtitles_to_keywords(db_path, stop_words, subtitle_column='serie_su
     cursor = conn.cursor()
     
     series_names, corpus_all = utile.fetch_series_corpus(cursor, subtitle_column)
-    print(f"Corpus loaded with {len(corpus_all)} series.")
+    logger.info("Corpus loaded with %d series.", len(corpus_all))
     
     series_top_terms = compute_tfidf(corpus_all, stop_words, top_k)
     

@@ -1,8 +1,11 @@
+import logging
 import os
 import sys
 import sqlite3
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from config import DB_PATH, TEST_DB_PATH
+
+logger = logging.getLogger(__name__)
 
 def create_test_database(db_path, test_db_path, series_names):
     # Connect to the main database
@@ -39,7 +42,9 @@ def create_test_database(db_path, test_db_path, series_names):
     conn_main.close()
     conn_test.close()
 
-    print(f"Test database created at {test_db_path} with {len(rows)} series.")
+    logger.info("Test database created at %s with %d series.", test_db_path, len(rows))
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 # List of series to extract
 series_names = ['breakingbad', 'lost', 'californication', 'thevampirediaries', 

@@ -1,6 +1,9 @@
-from encoding_utils import detect_encoding
-import sqlite3
+import logging
 import os
+import sqlite3
+from encoding_utils import detect_encoding
+
+logger = logging.getLogger(__name__)
 
 def create_database(db_path):
     # Create the series table with 3 columns: serie_id, serie_name, serie_sub
@@ -36,13 +39,13 @@ def insert_into_database(db_path, subtitles_path):
 
                 # Check if it's a text file
                 if os.path.isfile(subtitle_file_path) and subtitle_file.endswith('fr.txt'):
-                    print(f"Processing file: {subtitle_file}")
+                    logger.info("Processing file: %s", subtitle_file)
                     file_encoding = detect_encoding(subtitle_file_path)
                     with open(subtitle_file_path, 'r', encoding=file_encoding) as f:
                         content_fr = f.read()  # Read the file content
 
                 if os.path.isfile(subtitle_file_path) and subtitle_file.endswith('en.txt'):
-                    print(f"Processing file: {subtitle_file}")
+                    logger.info("Processing file: %s", subtitle_file)
                     file_encoding = detect_encoding(subtitle_file_path)
                     with open(subtitle_file_path, 'r', encoding=file_encoding) as f:
                         content_en = f.read()  # Read the file content
@@ -58,4 +61,4 @@ def insert_into_database(db_path, subtitles_path):
     conn.commit()
     conn.close()
 
-    print("Data has been successfully inserted.")
+    logger.info("Data has been successfully inserted.")

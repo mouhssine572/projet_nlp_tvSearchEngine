@@ -1,5 +1,8 @@
+import logging
 import os
 import zipfile
+
+logger = logging.getLogger(__name__)
 
 def unzip_all_folder(folder_path):
     """
@@ -16,7 +19,7 @@ def unzip_all_folder(folder_path):
                     with zipfile.ZipFile(zip_path, 'r') as zip_ref:
                         zip_ref.extractall(root)
                 except zipfile.BadZipFile:  # Sometimes extraction fails due to file encoding issues
-                    print(f"Error: {zip_path} is not a valid zip file. Ignored.")
+                    logger.warning("%s is not a valid zip file. Ignored.", zip_path)
                     bad_zip_files.append(file)
     return bad_zip_files
 
@@ -29,4 +32,4 @@ def delete_txt_files(folder_path):
             if file.endswith((".txt", ".text")):  # Use a tuple for multiple extensions
                 file_path = os.path.join(root, file)  # Construct the full file path
                 os.remove(file_path)  # Delete the file
-                print(f"The file {file_path} has been deleted.")
+                logger.info("The file %s has been deleted.", file_path)
