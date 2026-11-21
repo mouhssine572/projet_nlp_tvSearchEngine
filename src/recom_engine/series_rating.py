@@ -1,3 +1,4 @@
+import sqlite3
 from src import utile
 
 # Check if 'serie_note' column exists and create it if not
@@ -10,8 +11,8 @@ def ensure_rating_column(db_path):
         if 'serie_note' not in columns:
             cursor.execute("ALTER TABLE series ADD COLUMN serie_note REAL;")
             conn.commit()
-    except Exception as e:
-        raise Exception(f"Error ensuring column exists: {e}")
+    except sqlite3.Error as e:
+        raise RuntimeError(f"Error ensuring column exists: {e}") from e
     finally:
         conn.close()
 
@@ -35,13 +36,14 @@ def rate_series(series_name, rating, db_path):
             (rating, series_name)
         )
         conn.commit()
-
-        if cursor.rowcount == 0:
-            raise Exception(f"Series '{series_name}' not found in the database.")
-    except Exception as e:
-        raise Exception(f"Error rating series: {e}")
+        updated_rows = cursor.rowcount
+    except sqlite3.Error as e:
+        raise RuntimeError(f"Error rating series: {e}") from e
     finally:
         conn.close()
+
+    if updated_rows == 0:
+        raise LookupError(f"Series '{series_name}' not found in the database.")
 
 # Fetch all rated series
 def fetch_rated_series(db_path):
@@ -57,8 +59,7 @@ def fetch_rated_series(db_path):
         # Fetch rated series
         cursor.execute("SELECT serie_nom, serie_note FROM series WHERE serie_note IS NOT NULL;")
         return {serie: note for serie, note in cursor.fetchall()}
-    except Exception as e:
-        raise Exception(f"Error fetching rated series: {e}")
+    except sqlite3.Error as e:
+        raise RuntimeError(f"Error fetching rated series: {e}") from e
     finally:
         conn.close()
-

@@ -44,7 +44,7 @@ def test_rate_series_note_hors_plage(rating):
         rate_series('breakingbad', rating, DB_PATH)
 
 def test_rate_series_serie_inconnue():
-    with pytest.raises(Exception, match="not found"):
+    with pytest.raises(LookupError, match="not found"):
         rate_series('serie_qui_nexiste_pas', 7, DB_PATH)
 
 
