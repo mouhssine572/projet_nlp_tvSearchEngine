@@ -1,7 +1,11 @@
+from txtai.embeddings import Embeddings
 from src import utile
+from src.utile import SeriesRows, StrPath
 
 # embeddings and rows can be passed preloaded to avoid reading the pkl on each call
-def recommend_related_series(db_path, name_column, subtitle_column, pkl_path, top_n=10, embeddings=None, rows=None):
+def recommend_related_series(db_path: StrPath, name_column: str, subtitle_column: str, pkl_path: StrPath,
+                             top_n: int = 10, embeddings: Embeddings | None = None,
+                             rows: SeriesRows | None = None) -> list[tuple[str, float]]:
     conn = utile.connect_to_database(db_path)
     cursor = conn.cursor()
     try:

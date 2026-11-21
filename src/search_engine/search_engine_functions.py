@@ -1,8 +1,11 @@
 from fastapi import HTTPException
+from txtai.embeddings import Embeddings
 from src import utile
+from src.utile import SeriesRows, StrPath
 
 # Search function; embeddings and rows can be passed preloaded to avoid reading the pkl on each call
-def search_series(query, db_path, name_column, subtitle_column, pkl_path, embeddings=None, rows=None):
+def search_series(query: str, db_path: StrPath, name_column: str, subtitle_column: str, pkl_path: StrPath,
+                  embeddings: Embeddings | None = None, rows: SeriesRows | None = None) -> list[tuple[str, float]]:
     try:
         if embeddings is None or rows is None:
             embeddings, rows = utile.load_or_create_embeddings(db_path, name_column, subtitle_column, pkl_path)

@@ -1,8 +1,9 @@
 import sqlite3
 from src import utile
+from src.utile import StrPath
 
 # Check if 'serie_note' column exists and create it if not
-def ensure_rating_column(db_path):
+def ensure_rating_column(db_path: StrPath) -> None:
     conn = utile.connect_to_database(db_path)
     cursor = conn.cursor()
     try:
@@ -17,7 +18,7 @@ def ensure_rating_column(db_path):
         conn.close()
 
 # Rate a series
-def rate_series(series_name, rating, db_path):
+def rate_series(series_name: str, rating: float, db_path: StrPath) -> None:
     # Check if 'serie_note' exists
     ensure_rating_column(db_path)
 
@@ -46,7 +47,7 @@ def rate_series(series_name, rating, db_path):
         raise LookupError(f"Series '{series_name}' not found in the database.")
 
 # Fetch all rated series
-def fetch_rated_series(db_path):
+def fetch_rated_series(db_path: StrPath) -> dict[str, float]:
     conn = utile.connect_to_database(db_path)
     cursor = conn.cursor()
     try:
