@@ -1,4 +1,5 @@
 """Chemins centralisés du projet, résolus à partir de l'emplacement de ce fichier."""
+import os
 from pathlib import Path
 
 SRC_DIR = Path(__file__).resolve().parent
@@ -17,3 +18,13 @@ EMBEDDINGS_PATHS = {
 # Paramètres par défaut de la recherche
 SEARCH_TOP_N = 3          # nombre de séries renvoyées
 SEARCH_KEYWORD_BONUS = 0.3  # bonus ajouté au score pour chaque mot-clé de la requête trouvé dans la série
+
+# Méthode d'indexation utilisée par l'API : "keywords" (mots-clés TF-IDF) ou "excerpts" (extraits de sous-titres).
+# Peut être changée sans modifier le code avec la variable d'environnement TVSEARCH_INDEX_METHOD.
+INDEX_METHOD = os.environ.get("TVSEARCH_INDEX_METHOD", "keywords")
+EXCERPT_WORDS = 100        # nombre de mots par extrait
+EXCERPTS_PER_SERIES = 50   # nombre maximal d'extraits indexés par série
+EXCERPT_EMBEDDINGS_PATHS = {
+    "fr": DATA_DIR / "embeddings_excerpts_fr.pkl",
+    "en": DATA_DIR / "embeddings_excerpts_en.pkl",
+}

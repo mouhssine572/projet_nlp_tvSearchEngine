@@ -148,6 +148,39 @@ Principaux échecs :
 - requêtes qui décrivent l'histoire plutôt que les dialogues (« roman empire legion caesar », « writer los angeles sex alcohol ») : ces mots apparaissent peu dans les sous-titres ;
 - requêtes françaises proches du vocabulaire d'autres séries (« drogue laboratoire professeur de chimie ») : le modèle d'embeddings (`all-MiniLM-L6-v2`) est entraîné surtout sur de l'anglais.
 
+### Méthodes d'indexation
+
+Deux méthodes d'indexation sont disponibles pour la recherche :
+- `keywords` (par défaut) : un vecteur par série, calculé sur sa liste de mots-clés TF-IDF ;
+- `excerpts` : jusqu'à 50 extraits de 100 mots par série, répartis sur l'ensemble de ses sous-titres. Une série reçoit le score de son extrait le plus proche de la requête.
+
+La méthode se choisit dans `src/config.py` (`INDEX_METHOD`, `EXCERPT_WORDS`, `EXCERPTS_PER_SERIES`) ou avec une variable d'environnement, sans modifier le code :
+
+```powershell
+$env:TVSEARCH_INDEX_METHOD = "excerpts"
+python -m uvicorn src.API.web_services:app --reload
+```
+
+L'index d'extraits est construit au premier lancement à partir des sous-titres de la base, puis enregistré dans `data/embeddings_excerpts_<langue>.pkl`. Les recommandations utilisent toujours l'index de mots-clés.
+
+Pour comparer les deux méthodes à partir de la même base :
+
+```bash
+python -m src.evaluation.evaluate --db tests/test_series.db --methods keywords excerpts
+python -m src.evaluation.evaluate --db tests/test_series.db --methods keywords excerpts --keyword-bonus 0
+```
+
+Résultats sur la base de test (10 séries, 20 requêtes) :
+
+| Méthode    | Bonus | P@1  | Succès@3 |
+|------------|-------|------|----------|
+| `keywords` | 0,3   | 0,90 | 0,95     |
+| `excerpts` | 0,3   | 0,95 | 0,95     |
+| `keywords` | 0     | 0,65 | 0,85     |
+| `excerpts` | 0     | 0,65 | 0,80     |
+
+Avec le bonus, les extraits font légèrement mieux : ils corrigent la requête française « drogue laboratoire professeur de chimie », que l'index de mots-clés classait mal. Sans le bonus, les deux méthodes sont équivalentes. L'écart vient donc surtout de la combinaison avec le bonus des mots-clés. Sur 10 séries, une requête de plus ou de moins change la P@1 de 0,05 : ces résultats doivent être confirmés sur la base complète. L'index d'extraits est aussi plus long à construire (500 vecteurs au lieu de 10 sur la base de test), c'est pourquoi `keywords` reste la méthode par défaut.
+
 ## Tests
 
 ```bash

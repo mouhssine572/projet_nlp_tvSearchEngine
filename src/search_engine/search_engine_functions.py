@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from txtai.embeddings import Embeddings
 from src import utile
 from src.config import SEARCH_KEYWORD_BONUS, SEARCH_TOP_N
+from src.search_engine.indexing import row_index_of
 from src.search_engine.query_processing import (Lang, detect_query_language, extract_excerpt, normalize_query,
                                                 normalize_word)
 from src.utile import SeriesRows, StrPath
@@ -59,16 +60,22 @@ def search_series(query: str, db_path: StrPath, name_column: str, subtitle_colum
         query_keywords = {normalize_word(token) for token in query_tokens}
 
         # Perform the search in txtai (the raw query is kept if it only contained stopwords)
-        results = embeddings.search(" ".join(query_tokens) or query, 128)
+        results = embeddings.search(" ".join(query_tokens) or query, embeddings.count())
+
+        # Best score of each series (an excerpt index contains several entries per series)
+        best_scores: dict[int, float] = {}
+        for uid, score in results:
+            row_index = row_index_of(uid)
+            best_scores[row_index] = max(score, best_scores.get(row_index, score))
 
         # Create a list of series with their scores
         scored_results = []
-        for index, score in results:
+        for index, score in best_scores.items():
             series_name, series_keywords_text = rows[index]
 
             # Series keywords, indexed by their normalized form (no accents) to compare them with the query
             series_keywords = {normalize_word(keyword): keyword.strip()
-                               for keyword in series_keywords_text.split(",") if keyword.strip()}
+                               for keyword in (series_keywords_text or "").split(",") if keyword.strip()}
             matched = [series_keywords[keyword] for keyword in sorted(query_keywords & series_keywords.keys())]
 
             # Bonus for each query keyword found among the series keywords

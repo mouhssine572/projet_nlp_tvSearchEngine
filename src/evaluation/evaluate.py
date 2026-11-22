@@ -4,6 +4,8 @@
 Usage (depuis la racine du projet) :
     python -m src.evaluation.evaluate
     python -m src.evaluation.evaluate --k 1 3 5
+    # Compare les deux méthodes d'indexation, construites à partir de la même base
+    python -m src.evaluation.evaluate --db tests/test_series.db --methods keywords excerpts
 """
 import argparse
 import json
@@ -11,10 +13,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TypedDict
 
-from src.config import DB_PATH, EMBEDDINGS_PATHS
+from src.config import DATA_DIR, DB_PATH, SEARCH_KEYWORD_BONUS
+from src.search_engine.indexing import INDEX_METHODS, IndexMethod, get_index_path, load_or_create_index
 from src.search_engine.query_processing import Lang
 from src.search_engine.search_engine_functions import search_series
-from src.utile import load_or_create_embeddings
+from src.utile import StrPath
 
 QUERIES_PATH = Path(__file__).resolve().parent / "queries.json"
 
@@ -89,23 +92,57 @@ def print_report(report: dict, ks: list[int]) -> None:
         print(f"P@{k} moyenne : {report['precision'][k]:.2f} | succès@{k} : {report['success'][k]:.2f}")
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Évalue la pertinence du moteur de recherche.")
-    parser.add_argument("--k", type=int, nargs="+", default=[1, 3], help="valeurs de k (défaut : 1 3)")
-    parser.add_argument("--queries", type=Path, default=QUERIES_PATH, help="fichier de requêtes annotées")
-    args = parser.parse_args()
+def index_path_for(db_path: Path, lang: Lang, method: IndexMethod) -> StrPath:
+    """Index de production pour la base principale, index séparé (dans data/evaluation) pour une autre base."""
+    if db_path.resolve() == DB_PATH.resolve():
+        return get_index_path(lang, method)
+    return DATA_DIR / "evaluation" / f"{db_path.stem}_{method}_{lang}.pkl"
 
-    indexes = {lang: load_or_create_embeddings(DB_PATH, "serie_nom", f"serie_kw_{lang}", path)
-               for lang, path in EMBEDDINGS_PATHS.items()}
+
+def evaluate_method(db_path: Path, method: IndexMethod, queries: list[AnnotatedQuery], ks: list[int],
+                    keyword_bonus: float = SEARCH_KEYWORD_BONUS) -> dict:
+    """Charge (ou construit) l'index de la méthode puis évalue la recherche sur les requêtes."""
+    indexes = {}
+    for lang in ("fr", "en"):
+        pkl_path = index_path_for(db_path, lang, method)
+        Path(pkl_path).parent.mkdir(parents=True, exist_ok=True)
+        indexes[lang] = load_or_create_index(db_path, lang, method, pkl_path)
     corpus = {lang: {name for name, _ in rows} for lang, (_, rows) in indexes.items()}
 
     def search(query: str, lang: Lang, top_n: int) -> list[str]:
         embeddings, rows = indexes[lang]
-        results = search_series(query, DB_PATH, "serie_nom", f"serie_kw_{lang}", EMBEDDINGS_PATHS[lang],
-                                embeddings, rows, lang=lang, top_n=top_n)
+        results = search_series(query, db_path, "serie_nom", f"serie_kw_{lang}", "", embeddings, rows,
+                                lang=lang, top_n=top_n, keyword_bonus=keyword_bonus)
         return [result.serie for result in results]
 
-    print_report(evaluate(load_queries(args.queries), search, args.k, corpus), args.k)
+    return evaluate(queries, search, ks, corpus)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Évalue la pertinence du moteur de recherche.")
+    parser.add_argument("--k", type=int, nargs="+", default=[1, 3], help="valeurs de k (défaut : 1 3)")
+    parser.add_argument("--queries", type=Path, default=QUERIES_PATH, help="fichier de requêtes annotées")
+    parser.add_argument("--db", type=Path, default=DB_PATH, help="base SQLite des séries")
+    parser.add_argument("--methods", nargs="+", choices=INDEX_METHODS, default=["keywords"],
+                        help="méthodes d'indexation à évaluer (défaut : keywords)")
+    parser.add_argument("--keyword-bonus", type=float, default=SEARCH_KEYWORD_BONUS,
+                        help=f"bonus par mot-clé trouvé (défaut : {SEARCH_KEYWORD_BONUS}, 0 pour comparer les embeddings seuls)")
+    args = parser.parse_args()
+
+    queries = load_queries(args.queries)
+    reports = {}
+    for method in args.methods:
+        print(f"=== Méthode : {method} ===")
+        reports[method] = evaluate_method(args.db, method, queries, args.k, args.keyword_bonus)
+        print_report(reports[method], args.k)
+        print()
+
+    if len(reports) > 1:
+        print("=== Comparaison ===")
+        print("méthode    " + " ".join(f"P@{k:<5} succès@{k:<3}" for k in args.k))
+        for method, report in reports.items():
+            print(f"{method:<10} " + " ".join(f"{report['precision'][k]:<7.2f} {report['success'][k]:<9.2f}"
+                                             for k in args.k))
 
 
 if __name__ == "__main__":

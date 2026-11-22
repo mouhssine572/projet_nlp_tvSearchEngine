@@ -5,7 +5,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware 
 from typing import Literal
 from pydantic import BaseModel, Field
-from src.config import DB_PATH, EMBEDDINGS_PATHS, SEARCH_KEYWORD_BONUS, SEARCH_TOP_N
+from src.config import DB_PATH, EMBEDDINGS_PATHS, INDEX_METHOD, SEARCH_KEYWORD_BONUS, SEARCH_TOP_N
+from src.search_engine.indexing import check_index_method, get_index_path, load_or_create_index
 from src.search_engine.query_processing import detect_query_language
 from src.search_engine.search_engine_functions import search_series
 from src.recom_engine.prog_recom import recommend_related_series
@@ -15,16 +16,22 @@ from src.utile import print_all_series_names, load_or_create_embeddings
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
 
-# Embeddings (and their rows) per language, loaded once when the API starts
+# Embeddings (and their rows) per language, loaded once when the API starts:
+# EMBEDDINGS is the keyword index (used by the recommendations), SEARCH_INDEX the index chosen for the search
 EMBEDDINGS = {}
+SEARCH_INDEX = {}
 
 @asynccontextmanager
 async def lifespan(app):
     logger.info("FastAPI is running in directory: %s", os.getcwd())
+    method = check_index_method(INDEX_METHOD)
+    logger.info("Search index method: %s", method)
     for lang, pkl_path in EMBEDDINGS_PATHS.items():
         EMBEDDINGS[lang] = load_or_create_embeddings(DB_PATH, 'serie_nom', f'serie_kw_{lang}', pkl_path)
+        SEARCH_INDEX[lang] = EMBEDDINGS[lang] if method == "keywords" else load_or_create_index(DB_PATH, lang, method)
     yield
     EMBEDDINGS.clear()
+    SEARCH_INDEX.clear()
 
 app = FastAPI(lifespan=lifespan)
 
@@ -68,9 +75,9 @@ def search_series_endpoint(request: SearchRequest):
         lang = detect_query_language(request.query) if request.lang == "auto" else request.lang
 
         keyword_column = f'serie_kw_{lang}'
-        embeddings_path = EMBEDDINGS_PATHS[lang]
+        embeddings_path = get_index_path(lang, INDEX_METHOD)
 
-        embeddings, rows = EMBEDDINGS[lang]
+        embeddings, rows = SEARCH_INDEX[lang]
         results = search_series(request.query, db_path, 'serie_nom', keyword_column, embeddings_path, embeddings, rows,
                                 lang=lang, top_n=request.top_n, keyword_bonus=request.keyword_bonus,
                                 excerpt_column=f'serie_sub_{lang}')
