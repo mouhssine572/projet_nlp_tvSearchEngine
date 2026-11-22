@@ -73,3 +73,17 @@ def test_fetch_series_corpus_colonne_invalide():
             fetch_series_corpus(conn.cursor(), 'colonne_inexistante')
     finally:
         conn.close()
+
+def test_search_request_langue_auto_par_defaut():
+    request = SearchRequest(query="crime drug")
+    assert request.lang == "auto"
+
+@pytest.mark.parametrize("top_n", [0, 21, -1])
+def test_search_request_top_n_invalide(top_n):
+    with pytest.raises(ValidationError):
+        SearchRequest(query="crime drug", top_n=top_n)
+
+@pytest.mark.parametrize("keyword_bonus", [-0.1, 1.5])
+def test_search_request_bonus_invalide(keyword_bonus):
+    with pytest.raises(ValidationError):
+        SearchRequest(query="crime drug", keyword_bonus=keyword_bonus)

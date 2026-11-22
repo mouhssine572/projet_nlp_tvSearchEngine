@@ -13,7 +13,8 @@ Projet réalisé dans le cadre de la SAE S5.
 
 ## Fonctionnalités
 
-- **Recherche sémantique** : recherche par mots-clés en FR ou EN, basée sur des embeddings [txtai](https://github.com/neuml/txtai) combinés à un bonus de correspondance exacte des mots-clés (top 3 des résultats).
+- **Recherche sémantique** : recherche par mots-clés en FR ou EN, basée sur des embeddings [txtai](https://github.com/neuml/txtai) combinés à un bonus de correspondance exacte des mots-clés. La requête est normalisée (minuscules, accents, mots vides) et sa langue peut être détectée automatiquement ; le nombre de résultats (3 par défaut) et le bonus sont paramétrables.
+- **Explicabilité** : chaque résultat indique les mots-clés trouvés et un extrait des sous-titres.
 - **Extraction de mots-clés** : les 1000 termes les plus caractéristiques de chaque série sont extraits par TF-IDF.
 - **Notation** : chaque série peut être notée de 1 à 10.
 - **Recommandation** : suggestion de séries similaires, pondérée par les notes données par l'utilisateur.
@@ -107,7 +108,7 @@ python search_engine.py
 | Méthode | Route            | Description                                     | Corps / paramètres                       |
 |---------|------------------|-------------------------------------------------|------------------------------------------|
 | GET     | `/series-names`  | Liste de toutes les séries                      | —                                        |
-| POST    | `/search`        | Recherche de séries par mots-clés               | `{"query": "...", "lang": "fr" \| "en"}` |
+| POST    | `/search`        | Recherche de séries par mots-clés               | `{"query": "...", "lang": "auto" \| "fr" \| "en", "top_n": 3, "keyword_bonus": 0.3}` (seul `query` est obligatoire) |
 | GET     | `/recommend`     | Séries recommandées                             | `?top_n=10`                              |
 | POST    | `/rate`          | Noter une série (1 à 10)                        | `{"serie_name": "...", "rating": 8}`     |
 | GET     | `/rated-series`  | Liste des séries notées                         | —                                        |

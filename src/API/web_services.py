@@ -5,7 +5,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware 
 from typing import Literal
 from pydantic import BaseModel, Field
-from src.config import DB_PATH, EMBEDDINGS_PATHS
+from src.config import DB_PATH, EMBEDDINGS_PATHS, SEARCH_KEYWORD_BONUS, SEARCH_TOP_N
+from src.search_engine.query_processing import detect_query_language
 from src.search_engine.search_engine_functions import search_series
 from src.recom_engine.prog_recom import recommend_related_series
 from src.recom_engine.series_rating import rate_series, fetch_rated_series
@@ -37,7 +38,9 @@ app.add_middleware(
 
 class SearchRequest(BaseModel):
     query: str
-    lang: Literal["fr", "en"]
+    lang: Literal["fr", "en", "auto"] = "auto"  # "auto" : langue détectée à partir de la requête
+    top_n: int = Field(SEARCH_TOP_N, ge=1, le=20)
+    keyword_bonus: float = Field(SEARCH_KEYWORD_BONUS, ge=0, le=1)
 
 class RateSeriesRequest(BaseModel):
     serie_name: str
@@ -62,16 +65,20 @@ def search_series_endpoint(request: SearchRequest):
     """
     try:
         db_path = DB_PATH
+        lang = detect_query_language(request.query) if request.lang == "auto" else request.lang
 
-        keyword_column = f'serie_kw_{request.lang}'
-        embeddings_path = EMBEDDINGS_PATHS[request.lang]
+        keyword_column = f'serie_kw_{lang}'
+        embeddings_path = EMBEDDINGS_PATHS[lang]
 
-        embeddings, rows = EMBEDDINGS[request.lang]
-        results = search_series(request.query, db_path, 'serie_nom', keyword_column, embeddings_path, embeddings, rows)
+        embeddings, rows = EMBEDDINGS[lang]
+        results = search_series(request.query, db_path, 'serie_nom', keyword_column, embeddings_path, embeddings, rows,
+                                lang=lang, top_n=request.top_n, keyword_bonus=request.keyword_bonus,
+                                excerpt_column=f'serie_sub_{lang}')
 
-        formatted_results = [{"serie": result[0], "score": result[1]} for result in results]
+        formatted_results = [{"serie": result.serie, "score": result.score, "keywords": result.keywords,
+                              "excerpt": result.excerpt} for result in results]
 
-        return {"results": formatted_results}
+        return {"lang": lang, "results": formatted_results}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

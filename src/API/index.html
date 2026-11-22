@@ -14,7 +14,9 @@
     <script type="text/babel">
         const App = () => {
             const [searchQuery, setSearchQuery] = React.useState('');
-            const [language, setLanguage] = React.useState('en');
+            const [language, setLanguage] = React.useState('auto');
+            const [topN, setTopN] = React.useState(3);
+            const [detectedLanguage, setDetectedLanguage] = React.useState('');
             const [searchResults, setSearchResults] = React.useState([]);
             const [recommendations, setRecommendations] = React.useState([]);
             const [ratedSeries, setRatedSeries] = React.useState([]);
@@ -37,14 +39,14 @@
 
             const handleSearch = async () => {
                 try {
-                    const formattedQuery = searchQuery.replace(/\s+/g, ', ').trim();
                     const response = await fetch('http://127.0.0.1:8000/search', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ query: formattedQuery, lang: language }),
+                        body: JSON.stringify({ query: searchQuery, lang: language, top_n: Number(topN) }),
                     });
                     const data = await response.json();
                     setSearchResults(data.results);
+                    setDetectedLanguage(data.lang);
                 } catch (error) {
                     console.error("Error during search:", error);
                 }
@@ -91,6 +93,7 @@
                     <div className="search-section">
                         <label>Language :</label>
                         <select value={language} onChange={(e) => setLanguage(e.target.value)}>
+                            <option value="auto">Auto</option>
                             <option value="en">English</option>
                             <option value="fr">French</option>
                         </select>
@@ -100,11 +103,21 @@
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
+                        <label>Results :</label>
+                        <input
+                            type="number"
+                            min="1"
+                            max="20"
+                            className="top-n-input"
+                            value={topN}
+                            onChange={(e) => setTopN(e.target.value)}
+                        />
                         <button onClick={handleSearch}>Search</button>
                     </div>
 
                     <div className="results-section">
                         <h2>Search result</h2>
+                        {detectedLanguage && <p>{`Language: ${detectedLanguage}`}</p>}
                         <ul>
                             {searchResults.map((result, index) => (
                                 <li key={index}>
@@ -112,6 +125,14 @@
                                     <div>
                                         <div>{`Series: ${result.serie}`}</div>
                                         <div>{`Rating: ${result.score.toFixed(2)}`}</div>
+                                        {result.keywords.length > 0 && (
+                                            <div className="keywords">
+                                                {result.keywords.map((keyword) => (
+                                                    <span key={keyword} className="keyword">{keyword}</span>
+                                                ))}
+                                            </div>
+                                        )}
+                                        {result.excerpt && <p className="excerpt">{result.excerpt}</p>}
                                     </div>
                                 </li>
                             ))}

@@ -104,3 +104,32 @@ li {
     text-align: center;
     background: none;
 }
+
+/* Mots-clés trouvés et extrait de sous-titres des résultats */
+.top-n-input {
+    width: 60px;
+}
+
+.keywords {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 5px;
+}
+
+.keyword {
+    background-color: #e50914;
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 2px 8px;
+    font-size: 0.85em;
+}
+
+.excerpt {
+    max-width: 200px;
+    margin: 5px auto 0;
+    font-size: 0.85em;
+    font-style: italic;
+    color: #b3b3b3;
+}
