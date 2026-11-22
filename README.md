@@ -34,6 +34,7 @@ tvSearchEngine/
 │   ├── data_cleaning/           # pipeline : dézippage, nettoyage, détection de langue, création BDD
 │   ├── search_engine/           # extraction TF-IDF + moteur de recherche
 │   ├── recom_engine/            # notation et recommandation
+│   ├── evaluation/              # requêtes annotées et calcul de la précision à k
 │   └── API/                     # API FastAPI + frontend React (index.html, images)
 └── tests/                       # tests pytest + base de test
 ```
@@ -120,6 +121,32 @@ curl -X POST http://127.0.0.1:8000/search \
   -H "Content-Type: application/json" \
   -d '{"query": "vampire, nuit, sang", "lang": "fr"}'
 ```
+
+## Évaluation de la pertinence
+
+Le fichier `src/evaluation/queries.json` contient 35 requêtes annotées (19 en anglais, 16 en français). Chaque requête est associée aux séries jugées pertinentes. Pour lancer l'évaluation, depuis la racine du projet :
+
+```bash
+python -m src.evaluation.evaluate --k 1 3 5
+```
+
+Le script calcule deux mesures, requête par requête puis en moyenne :
+- la **précision à k** (P@k) : proportion de séries pertinentes parmi les k premiers résultats ;
+- le **succès à k** : proportion de requêtes dont au moins une série pertinente apparaît dans les k premiers résultats.
+
+Résultats avec l'index de mots-clés actuel (128 séries, bonus de 0,3 par mot-clé) :
+
+| k | P@k  | Succès@k |
+|---|------|----------|
+| 1 | 0,71 | 0,71     |
+| 3 | 0,37 | 0,83     |
+| 5 | 0,27 | 0,89     |
+
+La P@3 et la P@5 sont basses en partie parce que beaucoup de requêtes n'ont qu'une ou deux séries pertinentes : avec une seule série pertinente, la P@3 ne peut pas dépasser 0,33. Le succès à k est plus parlant : la bonne série est en tête 7 fois sur 10 et dans le top 3 plus de 8 fois sur 10.
+
+Principaux échecs :
+- requêtes qui décrivent l'histoire plutôt que les dialogues (« roman empire legion caesar », « writer los angeles sex alcohol ») : ces mots apparaissent peu dans les sous-titres ;
+- requêtes françaises proches du vocabulaire d'autres séries (« drogue laboratoire professeur de chimie ») : le modèle d'embeddings (`all-MiniLM-L6-v2`) est entraîné surtout sur de l'anglais.
 
 ## Tests
 
