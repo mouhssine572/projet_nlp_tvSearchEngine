@@ -1,10 +1,12 @@
 import logging
 import os
 import sys
-import subtitle_cleaning
+
 import archive_utils
 import database_builder
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+import subtitle_cleaning
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from config import DB_PATH, SUBTITLES_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")

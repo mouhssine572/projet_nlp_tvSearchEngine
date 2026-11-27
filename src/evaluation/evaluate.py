@@ -7,6 +7,7 @@ Usage (depuis la racine du projet) :
     # Compare les deux méthodes d'indexation, construites à partir de la même base
     python -m src.evaluation.evaluate --db tests/test_series.db --methods keywords excerpts
 """
+
 import argparse
 import json
 from collections.abc import Callable
@@ -49,8 +50,9 @@ def success_at_k(results: list[str], relevant: set[str], k: int) -> float:
     return float(any(serie in relevant for serie in results[:k]))
 
 
-def evaluate(queries: list[AnnotatedQuery], search: SearchFunction, ks: list[int],
-             corpus: dict[Lang, set[str]] | None = None) -> dict:
+def evaluate(
+    queries: list[AnnotatedQuery], search: SearchFunction, ks: list[int], corpus: dict[Lang, set[str]] | None = None
+) -> dict:
     """
     Calcule la précision à k et le succès à k pour chaque requête, puis leur moyenne.
     Si `corpus` est donné, les séries pertinentes absentes de l'index sont ignorées,
@@ -64,13 +66,15 @@ def evaluate(queries: list[AnnotatedQuery], search: SearchFunction, ks: list[int
         if not relevant:
             continue
         results = search(annotated["query"], annotated["lang"], max(ks))
-        details.append({
-            "query": annotated["query"],
-            "lang": annotated["lang"],
-            "results": results,
-            "precision": {k: precision_at_k(results, relevant, k) for k in ks},
-            "success": {k: success_at_k(results, relevant, k) for k in ks},
-        })
+        details.append(
+            {
+                "query": annotated["query"],
+                "lang": annotated["lang"],
+                "results": results,
+                "precision": {k: precision_at_k(results, relevant, k) for k in ks},
+                "success": {k: success_at_k(results, relevant, k) for k in ks},
+            }
+        )
 
     def mean(metric: str, k: int) -> float:
         return sum(d[metric][k] for d in details) / len(details) if details else 0.0
@@ -96,23 +100,38 @@ def index_path_for(db_path: Path, lang: Lang, method: IndexMethod) -> StrPath:
     """Index de production pour la base principale, index séparé (dans data/evaluation) pour une autre base."""
     if db_path.resolve() == DB_PATH.resolve():
         return get_index_path(lang, method)
-    return DATA_DIR / "evaluation" / f"{db_path.stem}_{method}_{lang}.pkl"
+    return DATA_DIR / "evaluation" / f"{db_path.stem}_{method}_{lang}"
 
 
-def evaluate_method(db_path: Path, method: IndexMethod, queries: list[AnnotatedQuery], ks: list[int],
-                    keyword_bonus: float = SEARCH_KEYWORD_BONUS) -> dict:
+def evaluate_method(
+    db_path: Path,
+    method: IndexMethod,
+    queries: list[AnnotatedQuery],
+    ks: list[int],
+    keyword_bonus: float = SEARCH_KEYWORD_BONUS,
+) -> dict:
     """Charge (ou construit) l'index de la méthode puis évalue la recherche sur les requêtes."""
     indexes = {}
     for lang in ("fr", "en"):
-        pkl_path = index_path_for(db_path, lang, method)
-        Path(pkl_path).parent.mkdir(parents=True, exist_ok=True)
-        indexes[lang] = load_or_create_index(db_path, lang, method, pkl_path)
+        index_path = index_path_for(db_path, lang, method)
+        Path(index_path).parent.mkdir(parents=True, exist_ok=True)
+        indexes[lang] = load_or_create_index(db_path, lang, method, index_path)
     corpus = {lang: {name for name, _ in rows} for lang, (_, rows) in indexes.items()}
 
     def search(query: str, lang: Lang, top_n: int) -> list[str]:
         embeddings, rows = indexes[lang]
-        results = search_series(query, db_path, "serie_nom", f"serie_kw_{lang}", "", embeddings, rows,
-                                lang=lang, top_n=top_n, keyword_bonus=keyword_bonus)
+        results = search_series(
+            query,
+            db_path,
+            "serie_nom",
+            f"serie_kw_{lang}",
+            "",
+            embeddings,
+            rows,
+            lang=lang,
+            top_n=top_n,
+            keyword_bonus=keyword_bonus,
+        )
         return [result.serie for result in results]
 
     return evaluate(queries, search, ks, corpus)
@@ -123,10 +142,19 @@ def main() -> None:
     parser.add_argument("--k", type=int, nargs="+", default=[1, 3], help="valeurs de k (défaut : 1 3)")
     parser.add_argument("--queries", type=Path, default=QUERIES_PATH, help="fichier de requêtes annotées")
     parser.add_argument("--db", type=Path, default=DB_PATH, help="base SQLite des séries")
-    parser.add_argument("--methods", nargs="+", choices=INDEX_METHODS, default=["keywords"],
-                        help="méthodes d'indexation à évaluer (défaut : keywords)")
-    parser.add_argument("--keyword-bonus", type=float, default=SEARCH_KEYWORD_BONUS,
-                        help=f"bonus par mot-clé trouvé (défaut : {SEARCH_KEYWORD_BONUS}, 0 pour comparer les embeddings seuls)")
+    parser.add_argument(
+        "--methods",
+        nargs="+",
+        choices=INDEX_METHODS,
+        default=["keywords"],
+        help="méthodes d'indexation à évaluer (défaut : keywords)",
+    )
+    parser.add_argument(
+        "--keyword-bonus",
+        type=float,
+        default=SEARCH_KEYWORD_BONUS,
+        help=f"bonus par mot-clé trouvé (défaut : {SEARCH_KEYWORD_BONUS}, 0 pour comparer les embeddings seuls)",
+    )
     args = parser.parse_args()
 
     queries = load_queries(args.queries)
@@ -141,8 +169,10 @@ def main() -> None:
         print("=== Comparaison ===")
         print("méthode    " + " ".join(f"P@{k:<5} succès@{k:<3}" for k in args.k))
         for method, report in reports.items():
-            print(f"{method:<10} " + " ".join(f"{report['precision'][k]:<7.2f} {report['success'][k]:<9.2f}"
-                                             for k in args.k))
+            print(
+                f"{method:<10} "
+                + " ".join(f"{report['precision'][k]:<7.2f} {report['success'][k]:<9.2f}" for k in args.k)
+            )
 
 
 if __name__ == "__main__":

@@ -8,3 +8,7 @@ docs/
 __pycache__/
 *.pyc
 *.egg-info/
+
+# Embeddings générés
+*.pkl
+embeddings_*/

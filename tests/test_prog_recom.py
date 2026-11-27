@@ -1,17 +1,16 @@
 import os
-import pytest
 
 from src.recom_engine.prog_recom import recommend_related_series
 
-DB_PATH = os.path.join(os.path.dirname(__file__), 'test_series.db')
+DB_PATH = os.path.join(os.path.dirname(__file__), "test_series.db")
 
 
 def test_recommend_related_series(tmp_path):
     """
     Teste la fonction de recommandation pour s'assurer qu'elle retourne une liste avec les séries recommandées.
     """
-    pkl_path = str(tmp_path / "embeddings_test.pkl")
-    recommendations = recommend_related_series(DB_PATH, 'serie_nom', 'serie_kw_en', pkl_path, top_n=5)
+    index_path = str(tmp_path / "embeddings_test")
+    recommendations = recommend_related_series(DB_PATH, "serie_nom", "serie_kw_en", index_path, top_n=5)
 
     # Vérifier que la fonction retourne une liste de recommandations
     assert isinstance(recommendations, list), "Les recommandations doivent être une liste."
@@ -24,19 +23,21 @@ def test_recommend_related_series(tmp_path):
         assert isinstance(rec[0], str), "Le nom de la série doit être une chaîne de caractères."
         assert isinstance(rec[1], float), "Le score de la recommandation doit être un nombre flottant."
 
+
 def test_recommend_related_series_sans_doublons_et_triees(tmp_path):
-    pkl_path = str(tmp_path / "embeddings_test.pkl")
-    recommendations = recommend_related_series(DB_PATH, 'serie_nom', 'serie_kw_en', pkl_path, top_n=5)
+    index_path = str(tmp_path / "embeddings_test")
+    recommendations = recommend_related_series(DB_PATH, "serie_nom", "serie_kw_en", index_path, top_n=5)
 
     noms = [nom for nom, _ in recommendations]
     scores = [score for _, score in recommendations]
     assert len(noms) == len(set(noms)), "Une série ne doit apparaître qu'une seule fois."
     assert scores == sorted(scores, reverse=True), "Les recommandations doivent être triées par score décroissant."
 
-def test_recommend_related_series_reutilise_le_pkl(tmp_path):
-    pkl_path = str(tmp_path / "embeddings_test.pkl")
-    recommend_related_series(DB_PATH, 'serie_nom', 'serie_kw_en', pkl_path, top_n=5)
-    assert os.path.exists(pkl_path), "Le fichier d'embeddings doit être créé au premier appel."
 
-    recommendations = recommend_related_series(DB_PATH, 'serie_nom', 'serie_kw_en', pkl_path, top_n=5)
+def test_recommend_related_series_reutilise_l_index(tmp_path):
+    index_path = str(tmp_path / "embeddings_test")
+    recommend_related_series(DB_PATH, "serie_nom", "serie_kw_en", index_path, top_n=5)
+    assert os.path.exists(index_path), "Le fichier d'embeddings doit être créé au premier appel."
+
+    recommendations = recommend_related_series(DB_PATH, "serie_nom", "serie_kw_en", index_path, top_n=5)
     assert len(recommendations) > 0

@@ -1,16 +1,24 @@
 from txtai.embeddings import Embeddings
+
 from src import utile
 from src.utile import SeriesRows, StrPath
 
-# embeddings and rows can be passed preloaded to avoid reading the pkl on each call
-def recommend_related_series(db_path: StrPath, name_column: str, subtitle_column: str, pkl_path: StrPath,
-                             top_n: int = 10, embeddings: Embeddings | None = None,
-                             rows: SeriesRows | None = None) -> list[tuple[str, float]]:
+
+# embeddings and rows can be passed preloaded to avoid reading the index on each call
+def recommend_related_series(
+    db_path: StrPath,
+    name_column: str,
+    subtitle_column: str,
+    index_path: StrPath,
+    top_n: int = 10,
+    embeddings: Embeddings | None = None,
+    rows: SeriesRows | None = None,
+) -> list[tuple[str, float]]:
     conn = utile.connect_to_database(db_path)
     cursor = conn.cursor()
     try:
         if embeddings is None or rows is None:
-            embeddings, rows = utile.load_or_create_embeddings(db_path, name_column, subtitle_column, pkl_path)
+            embeddings, rows = utile.load_or_create_embeddings(db_path, name_column, subtitle_column, index_path)
 
         # Ensure embeddings are properly loaded
         if embeddings is None:
@@ -20,7 +28,7 @@ def recommend_related_series(db_path: StrPath, name_column: str, subtitle_column
         cursor.execute("PRAGMA table_info(series);")
         columns = [col[1] for col in cursor.fetchall()]
         ratings = {}
-        if 'serie_note' in columns:
+        if "serie_note" in columns:
             cursor.execute("SELECT serie_nom, serie_note FROM series;")
             ratings = {nom: note for nom, note in cursor.fetchall() if note is not None}
 
@@ -28,7 +36,7 @@ def recommend_related_series(db_path: StrPath, name_column: str, subtitle_column
         series_index = {row[0]: idx for idx, row in enumerate(rows)}  # Map serie_nom -> index
 
         recommendations = []
-        for serie_nom, idx in series_index.items():
+        for idx in series_index.values():
             # Get the subtitle for the current series
             subtitle = rows[idx][1]  # Get the subtitle
 
@@ -57,7 +65,7 @@ def recommend_related_series(db_path: StrPath, name_column: str, subtitle_column
         return unique_recommendations[:top_n]
 
     except Exception as e:
-        raise Exception(f"Error during recommendation: {e}")
+        raise Exception(f"Error during recommendation: {e}") from e
     finally:
         if conn:
             conn.close()

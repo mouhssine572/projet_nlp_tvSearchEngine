@@ -1,11 +1,13 @@
 import logging
 import os
 import re
+
 import pysrt
 from charset_normalizer import detect
 from encoding_utils import detect_encoding
 
 logger = logging.getLogger(__name__)
+
 
 def detect_file_language(file_path, encoding):
     """
@@ -32,7 +34,8 @@ def detect_file_language(file_path, encoding):
 
     except Exception as e:
         # Handle any error that may occur during reading or detection
-        raise RuntimeError(f"An error occurred during reading or detection: {e}")
+        raise RuntimeError(f"An error occurred during reading or detection: {e}") from e
+
 
 def clean_text(text):
     """
@@ -40,12 +43,13 @@ def clean_text(text):
     (accented letters and apostrophes are kept) and redundant whitespace.
     """
     text = text.lower()  # Convert to lowercase
-    text = re.sub(r'<.*?>', '', text)  # Remove HTML tags
-    text = re.sub(r'[()]', '', text)  # Remove parentheses
+    text = re.sub(r"<.*?>", "", text)  # Remove HTML tags
+    text = re.sub(r"[()]", "", text)  # Remove parentheses
     # Keep letters, spaces, apostrophes, and accented letters
-    text = re.sub(r"[^a-zA-Z\s'éèêëàâäôöùûüçœæ]", '', text)
-    text = re.sub(r'\s+', ' ', text).strip()  # Remove multiple spaces
+    text = re.sub(r"[^a-zA-Z\s'éèêëàâäôöùûüçœæ]", "", text)
+    text = re.sub(r"\s+", " ", text).strip()  # Remove multiple spaces
     return text
+
 
 def clean_subtitles(file_path):
     """
@@ -56,28 +60,30 @@ def clean_subtitles(file_path):
     encoding = detect_encoding(file_path)
     subs = pysrt.open(file_path, encoding=encoding)
     all_text = []
-    
+
     for sub in subs:
         # Clean the raw text (if necessary, according to your `clean_text` function)
         cleaned_text = clean_text(sub.text)
-        
+
         # Add the cleaned text directly to the list
         all_text.append(cleaned_text)
-    
+
     # Combine all cleaned subtitles
-    full_cleaned_text = ' '.join(all_text)
+    full_cleaned_text = " ".join(all_text)
     return full_cleaned_text
+
 
 def create_text_file(file_path, content):
     """
     Writes content to file_path in UTF-8. Errors are logged instead of raised.
     """
     try:
-        with open(file_path, 'w', encoding='utf-8') as file:
+        with open(file_path, "w", encoding="utf-8") as file:
             file.write(content)
         logger.info("File successfully created: %s", file_path)
     except Exception as e:
         logger.error("Error creating the file %s: %s", file_path, e)
+
 
 def create_subtitles_file(folder_path, file_name, content):
     """
@@ -101,6 +107,7 @@ def create_subtitles_file(folder_path, file_name, content):
         logger.error("Error creating the file %s: %s", file_path, e)
         return None
 
+
 def group_subtitles_by_series(folder_path):
     """
     For each series folder in folder_path, cleans every .srt file and groups them by language
@@ -114,8 +121,8 @@ def group_subtitles_by_series(folder_path):
         # Check that it's a folder
         if os.path.isdir(series_path):
             logger.info("Processing series: %s", series_folder)
-            corpus_fr = "fr: "      # Corpus of French subtitles for this series
-            corpus_en = "en: "      # Corpus of English subtitles for this series
+            corpus_fr = "fr: "  # Corpus of French subtitles for this series
+            corpus_en = "en: "  # Corpus of English subtitles for this series
 
             # Traverse each file in the series folder
             for filename in os.listdir(series_path):
@@ -127,14 +134,14 @@ def group_subtitles_by_series(folder_path):
                     try:
                         encoding = detect_encoding(file_path)
                         file_language = detect_file_language(file_path, encoding)
-                        
+
                         # Clean the file content
                         cleaned_content = clean_subtitles(file_path)
-                        
+
                         # Add the cleaned content to the corresponding corpus
-                        if (file_language['language'] == "French"):
+                        if file_language["language"] == "French":
                             corpus_fr += cleaned_content + "\n\n"
-                        elif (file_language['language'] == "English"):
+                        elif file_language["language"] == "English":
                             corpus_en += cleaned_content + "\n\n"
 
                     except Exception as e:
@@ -147,7 +154,5 @@ def group_subtitles_by_series(folder_path):
                 create_subtitles_file(series_path, "subtitles_fr.txt", corpus_fr)
             if corpus_en:
                 create_subtitles_file(series_path, "subtitles_en.txt", corpus_en)
-    
+
     logger.info("Subtitles have been grouped for each series. %d file(s) were ignored.", ignored_files)
-
-

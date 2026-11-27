@@ -1,10 +1,12 @@
 import logging
 import os
 import sys
-from langdetect import detect, detect_langs
+
 from encoding_utils import detect_encoding
+from langdetect import detect, detect_langs
 
 logger = logging.getLogger(__name__)
+
 
 def detect_file_language(file_path):
     """
@@ -19,7 +21,7 @@ def detect_file_language(file_path):
         logger.debug("Detected encoding: %s", encoding)
 
         # Read the file content with the detected encoding
-        with open(file_path, 'r', encoding=encoding) as file:
+        with open(file_path, encoding=encoding) as file:
             content = file.read()
 
         # Detect the main language
@@ -31,7 +33,8 @@ def detect_file_language(file_path):
         return detected_language, possible_languages
 
     except Exception as e:
-        raise RuntimeError(f"An error occurred during reading or detection: {e}")
+        raise RuntimeError(f"An error occurred during reading or detection: {e}") from e
+
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:

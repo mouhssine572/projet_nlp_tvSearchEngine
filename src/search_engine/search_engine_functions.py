@@ -4,11 +4,17 @@ from typing import NamedTuple
 
 from fastapi import HTTPException
 from txtai.embeddings import Embeddings
+
 from src import utile
 from src.config import SEARCH_KEYWORD_BONUS, SEARCH_TOP_N
 from src.search_engine.indexing import row_index_of
-from src.search_engine.query_processing import (Lang, detect_query_language, extract_excerpt, normalize_query,
-                                                normalize_word)
+from src.search_engine.query_processing import (
+    Lang,
+    detect_query_language,
+    extract_excerpt,
+    normalize_query,
+    normalize_word,
+)
 from src.utile import SeriesRows, StrPath
 
 logger = logging.getLogger(__name__)
@@ -17,37 +23,49 @@ logger = logging.getLogger(__name__)
 class SearchResult(NamedTuple):
     serie: str
     score: float
-    keywords: list[str]        # mots-clés de la série présents dans la requête
+    keywords: list[str]  # mots-clés de la série présents dans la requête
     excerpt: str | None = None  # extrait des sous-titres autour d'un mot de la requête
 
 
-def fetch_excerpts(db_path: StrPath, name_column: str, excerpt_column: str, series_names: list[str],
-                   search_terms: dict[str, list[str]]) -> dict[str, str | None]:
+def fetch_excerpts(
+    db_path: StrPath, name_column: str, excerpt_column: str, series_names: list[str], search_terms: dict[str, list[str]]
+) -> dict[str, str | None]:
     """Extrait des sous-titres de chaque série, centré sur le premier terme de recherche trouvé."""
     utile.validate_column(name_column)
     utile.validate_column(excerpt_column)
     placeholders = ", ".join("?" for _ in series_names)
     conn = utile.connect_to_database(db_path)
     try:
-        rows = conn.execute(f"SELECT {name_column}, {excerpt_column} FROM series WHERE {name_column} IN ({placeholders})",
-                            series_names).fetchall()
+        rows = conn.execute(
+            f"SELECT {name_column}, {excerpt_column} FROM series WHERE {name_column} IN ({placeholders})", series_names
+        ).fetchall()
     finally:
         conn.close()
     return {name: extract_excerpt(text, search_terms[name]) for name, text in rows}
 
 
-# Search function; embeddings and rows can be passed preloaded to avoid reading the pkl on each call
-def search_series(query: str, db_path: StrPath, name_column: str, subtitle_column: str, pkl_path: StrPath,
-                  embeddings: Embeddings | None = None, rows: SeriesRows | None = None, *,
-                  lang: Lang | None = None, top_n: int = SEARCH_TOP_N, keyword_bonus: float = SEARCH_KEYWORD_BONUS,
-                  excerpt_column: str | None = None) -> list[SearchResult]:
+# Search function; embeddings and rows can be passed preloaded to avoid reading the index on each call
+def search_series(
+    query: str,
+    db_path: StrPath,
+    name_column: str,
+    subtitle_column: str,
+    index_path: StrPath,
+    embeddings: Embeddings | None = None,
+    rows: SeriesRows | None = None,
+    *,
+    lang: Lang | None = None,
+    top_n: int = SEARCH_TOP_N,
+    keyword_bonus: float = SEARCH_KEYWORD_BONUS,
+    excerpt_column: str | None = None,
+) -> list[SearchResult]:
     """
     Renvoie les `top_n` séries les plus proches de la requête. La langue est détectée si `lang` est None.
     Si `excerpt_column` est donnée (ex. 'serie_sub_fr'), chaque résultat contient un extrait de sous-titres.
     """
     try:
         if embeddings is None or rows is None:
-            embeddings, rows = utile.load_or_create_embeddings(db_path, name_column, subtitle_column, pkl_path)
+            embeddings, rows = utile.load_or_create_embeddings(db_path, name_column, subtitle_column, index_path)
 
         if embeddings is None or not callable(getattr(embeddings, "search", None)):
             raise Exception("Embeddings are not properly initialized or loaded.")
@@ -74,8 +92,11 @@ def search_series(query: str, db_path: StrPath, name_column: str, subtitle_colum
             series_name, series_keywords_text = rows[index]
 
             # Series keywords, indexed by their normalized form (no accents) to compare them with the query
-            series_keywords = {normalize_word(keyword): keyword.strip()
-                               for keyword in (series_keywords_text or "").split(",") if keyword.strip()}
+            series_keywords = {
+                normalize_word(keyword): keyword.strip()
+                for keyword in (series_keywords_text or "").split(",")
+                if keyword.strip()
+            }
             matched = [series_keywords[keyword] for keyword in sorted(query_keywords & series_keywords.keys())]
 
             # Bonus for each query keyword found among the series keywords
@@ -98,4 +119,4 @@ def search_series(query: str, db_path: StrPath, name_column: str, subtitle_colum
 
         return top_results
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error during search: {e}")
+        raise HTTPException(status_code=500, detail=f"Error during search: {e}") from e

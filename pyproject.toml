@@ -22,10 +22,23 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "ruff", "black"]
 
 [tool.setuptools.packages.find]
 include = ["src*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.black]
+line-length = 120
+target-version = ["py312"]
+extend-exclude = "env"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["env"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]

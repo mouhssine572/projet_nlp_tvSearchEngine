@@ -24,13 +24,12 @@ Projet réalisé dans le cadre de la SAE S5.
 
 ```
 tvSearchEngine/
-├── data/                        # (non versionné) sous-titres bruts + base SQLite
+├── data/                        # (non versionné) sous-titres bruts, base SQLite et index
 │   ├── subtitles/               # un dossier par série contenant les .srt
-│   └── subtitleData.db          # base générée par le pipeline
+│   ├── subtitleData.db          # base générée par le pipeline
+│   └── embeddings_*_<langue>/   # index txtai générés au premier lancement
 ├── src/
 │   ├── utile.py                 # fonctions partagées (BDD, embeddings)
-│   ├── precomputed_embeddings_fr.pkl
-│   ├── precomputed_embeddings_en.pkl
 │   ├── data_cleaning/           # pipeline : dézippage, nettoyage, détection de langue, création BDD
 │   ├── search_engine/           # extraction TF-IDF + moteur de recherche
 │   ├── recom_engine/            # notation et recommandation
@@ -47,11 +46,11 @@ tvSearchEngine/
 4. **Regroupement** des sous-titres par série et par langue (`subtitles_fr.txt`, `subtitles_en.txt`).
 5. **Insertion** dans la base SQLite (`series` : `serie_nom`, `serie_sub_fr`, `serie_sub_en`).
 6. **Extraction des mots-clés** TF-IDF (`serie_kw_fr`, `serie_kw_en`).
-7. **Calcul des embeddings** txtai, mis en cache dans les fichiers `.pkl`.
+7. **Calcul des embeddings** txtai, enregistrés au format txtai dans `data/`.
 
 ## Installation
 
-Prérequis : Python 3.12.
+Prérequis : Python 3.13 (version utilisée par l'intégration continue).
 
 ```bash
 git clone <url-du-repo>
@@ -62,8 +61,11 @@ env\Scripts\activate
 # Linux / macOS
 source env/bin/activate
 
-pip install -e ".[dev]"
+pip install -r requirements.txt
+pip install -e . --no-deps
 ```
+
+Les versions des dépendances sont fixées dans `requirements.txt`.
 
 ## Préparation des données
 
@@ -79,7 +81,25 @@ cd ../search_engine
 python extract_key_words.py
 ```
 
-Les fichiers d'embeddings (`precomputed_embeddings_*.pkl`) sont générés automatiquement à la première recherche s'ils n'existent pas.
+### Génération des embeddings
+
+Les embeddings ne sont pas versionnés : ils sont générés à partir de la base au premier lancement de l'API (ou à la première recherche en ligne de commande), puis réutilisés aux lancements suivants. Chaque index est un dossier au format natif de txtai (`embeddings.save()`), accompagné d'un fichier `rows.json` qui contient les noms des séries et leurs mots-clés :
+
+| Index                         | Contenu                                         |
+|-------------------------------|-------------------------------------------------|
+| `data/embeddings_keywords_fr` | un vecteur par série (mots-clés TF-IDF, FR)     |
+| `data/embeddings_keywords_en` | un vecteur par série (mots-clés TF-IDF, EN)     |
+| `data/embeddings_excerpts_<langue>` | extraits de sous-titres (méthode `excerpts`) |
+
+Ce format remplace les anciens fichiers `.pkl` : le chargement d'un fichier pickle peut exécuter du code arbitraire, alors que txtai enregistre sa configuration en JSON et les vecteurs dans un index Faiss.
+
+Pour régénérer les embeddings (par exemple après avoir mis à jour les mots-clés), il suffit de supprimer les dossiers correspondants :
+
+```bash
+rm -rf data/embeddings_*
+```
+
+Ils seront recréés au prochain lancement. Le premier lancement télécharge aussi le modèle `all-MiniLM-L6-v2` depuis Hugging Face.
 
 ## Lancement
 
@@ -161,7 +181,7 @@ $env:TVSEARCH_INDEX_METHOD = "excerpts"
 python -m uvicorn src.API.web_services:app --reload
 ```
 
-L'index d'extraits est construit au premier lancement à partir des sous-titres de la base, puis enregistré dans `data/embeddings_excerpts_<langue>.pkl`. Les recommandations utilisent toujours l'index de mots-clés.
+L'index d'extraits est construit au premier lancement à partir des sous-titres de la base, puis enregistré dans `data/embeddings_excerpts_<langue>/`. Les recommandations utilisent toujours l'index de mots-clés.
 
 Pour comparer les deux méthodes à partir de la même base :
 
@@ -181,11 +201,15 @@ Résultats sur la base de test (10 séries, 20 requêtes) :
 
 Avec le bonus, les extraits font légèrement mieux : ils corrigent la requête française « drogue laboratoire professeur de chimie », que l'index de mots-clés classait mal. Sans le bonus, les deux méthodes sont équivalentes. L'écart vient donc surtout de la combinaison avec le bonus des mots-clés. Sur 10 séries, une requête de plus ou de moins change la P@1 de 0,05 : ces résultats doivent être confirmés sur la base complète. L'index d'extraits est aussi plus long à construire (500 vecteurs au lieu de 10 sur la base de test), c'est pourquoi `keywords` reste la méthode par défaut.
 
-## Tests
+## Tests et qualité du code
 
 ```bash
 pytest tests/
+ruff check src tests     # lint
+black --check src tests  # vérification du formatage (black src tests pour formater)
 ```
+
+La configuration de ruff et black (lignes de 120 caractères) est dans `pyproject.toml`. À chaque push sur `main` et à chaque pull request, le workflow GitHub Actions `.github/workflows/ci.yml` lance le lint puis les tests.
 
 ## Technologies
 

@@ -1,6 +1,6 @@
 import re
 import unicodedata
-from functools import lru_cache
+from functools import cache
 from typing import Literal
 
 import nltk
@@ -15,8 +15,14 @@ STOPWORDS_CORPUS = {"fr": "french", "en": "english"}
 
 # Variantes accentuées utilisées pour retrouver un mot dans les sous-titres sans tenir compte des accents
 ACCENT_VARIANTS = {
-    "a": "aàâäáã", "c": "cç", "e": "eéèêë", "i": "iîïíì",
-    "n": "nñ", "o": "oôöóòõ", "u": "uùûüú", "y": "yÿý",
+    "a": "aàâäáã",
+    "c": "cç",
+    "e": "eéèêë",
+    "i": "iîïíì",
+    "n": "nñ",
+    "o": "oôöóòõ",
+    "u": "uùûüú",
+    "y": "yÿý",
 }
 
 
@@ -37,7 +43,7 @@ def tokenize_query(query: str) -> list[str]:
     return [token.strip(".;:!?\"'()") for token in tokens if token.strip(".;:!?\"'()")]
 
 
-@lru_cache(maxsize=None)
+@cache
 def get_stopwords(lang: Lang) -> frozenset[str]:
     """Mots vides NLTK de la langue, sans accents (téléchargés au premier appel si besoin)."""
     try:
@@ -92,8 +98,8 @@ def extract_excerpt(text: str, keywords: list[str], context_words: int = 12) -> 
         # Fenêtre limitée autour du mot pour ne pas découper tout le texte (plusieurs centaines de Ko)
         window = context_words * 30
         # Un mot de plus que nécessaire de chaque côté pour savoir si le texte continue
-        before = text[max(0, match.start() - window):match.start()].split()[-(context_words + 1):]
-        after = text[match.end():match.end() + window].split()[:context_words + 1]
+        before = text[max(0, match.start() - window) : match.start()].split()[-(context_words + 1) :]
+        after = text[match.end() : match.end() + window].split()[: context_words + 1]
         prefix = "… " if len(before) > context_words else ""
         suffix = " …" if len(after) > context_words else ""
         excerpt = " ".join(before[-context_words:] + [match.group(0)] + after[:context_words])

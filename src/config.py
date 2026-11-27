@@ -1,4 +1,5 @@
 """Chemins centralisés du projet, résolus à partir de l'emplacement de ce fichier."""
+
 import os
 from pathlib import Path
 
@@ -10,21 +11,22 @@ DB_PATH = DATA_DIR / "subtitleData.db"
 TEST_DB_PATH = DATA_DIR / "test_series.db"
 SUBTITLES_DIR = DATA_DIR / "subtitles"
 
+# Dossiers des index txtai (générés au premier lancement, non versionnés)
 EMBEDDINGS_PATHS = {
-    "fr": SRC_DIR / "precomputed_embeddings_fr.pkl",
-    "en": SRC_DIR / "precomputed_embeddings_en.pkl",
+    "fr": DATA_DIR / "embeddings_keywords_fr",
+    "en": DATA_DIR / "embeddings_keywords_en",
 }
 
 # Paramètres par défaut de la recherche
-SEARCH_TOP_N = 3          # nombre de séries renvoyées
+SEARCH_TOP_N = 3  # nombre de séries renvoyées
 SEARCH_KEYWORD_BONUS = 0.3  # bonus ajouté au score pour chaque mot-clé de la requête trouvé dans la série
 
 # Méthode d'indexation utilisée par l'API : "keywords" (mots-clés TF-IDF) ou "excerpts" (extraits de sous-titres).
 # Peut être changée sans modifier le code avec la variable d'environnement TVSEARCH_INDEX_METHOD.
 INDEX_METHOD = os.environ.get("TVSEARCH_INDEX_METHOD", "keywords")
-EXCERPT_WORDS = 100        # nombre de mots par extrait
-EXCERPTS_PER_SERIES = 50   # nombre maximal d'extraits indexés par série
+EXCERPT_WORDS = 100  # nombre de mots par extrait
+EXCERPTS_PER_SERIES = 50  # nombre maximal d'extraits indexés par série
 EXCERPT_EMBEDDINGS_PATHS = {
-    "fr": DATA_DIR / "embeddings_excerpts_fr.pkl",
-    "en": DATA_DIR / "embeddings_excerpts_en.pkl",
+    "fr": DATA_DIR / "embeddings_excerpts_fr",
+    "en": DATA_DIR / "embeddings_excerpts_en",
 }
