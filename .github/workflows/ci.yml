@@ -31,9 +31,37 @@ jobs:
       - name: Installer les dépendances
         run: |
           pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
-          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
           pip install -e . --no-deps
       - name: Télécharger les ressources NLTK
         run: python -m nltk.downloader stopwords wordnet omw-1.4 averaged_perceptron_tagger punkt
-      - name: Pytest
-        run: pytest
+      - name: Pytest avec couverture
+        run: pytest --cov --cov-report=term-missing --cov-report=xml
+      - name: Résumé de la couverture
+        if: always()
+        run: |
+          echo '## Couverture des tests' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          coverage report >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier le rapport de couverture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.xml
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build

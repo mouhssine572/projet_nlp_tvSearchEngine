@@ -1,0 +1,28 @@
+services:
+  api:
+    build: .
+    image: tvsearchengine
+    ports:
+      - "8000:8000"
+    environment:
+      TVSEARCH_INDEX_METHOD: ${TVSEARCH_INDEX_METHOD:-keywords}
+    volumes:
+      # Base SQLite et index txtai, conservés entre les lancements
+      - ./data:/app/data
+      # Modèle d'embeddings téléchargé depuis Hugging Face au premier lancement
+      - hf-cache:/app/.cache/huggingface
+    restart: unless-stopped
+
+  # Récupération des métadonnées : docker compose run --rm metadata
+  metadata:
+    build: .
+    image: tvsearchengine
+    profiles: ["tools"]
+    command: ["python", "-m", "src.metadata.tmdb"]
+    environment:
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+    volumes:
+      - ./data:/app/data
+
+volumes:
+  hf-cache:

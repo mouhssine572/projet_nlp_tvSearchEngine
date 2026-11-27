@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Series Search and Recommendations</title>
+    <link rel="stylesheet" href="style.css">
+    <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        // The page is served by the API: URLs are relative to the same origin
+        const formatDetail = (detail) => {
+            if (Array.isArray(detail)) {
+                // Validation errors (422): one message per invalid field
+                return detail.map((error) => `${error.loc[error.loc.length - 1]}: ${error.msg}`).join(' ; ');
+            }
+            return detail;
+        };
+
+        const apiFetch = async (url, options) => {
+            let response;
+            try {
+                response = await fetch(url, options);
+            } catch (error) {
+                throw new Error("Unable to reach the API. Is the server running?");
+            }
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(formatDetail(data.detail) || `Error ${response.status}`);
+            }
+            return data;
+        };
+
+        // Runs an API call while managing its loading state and error message
+        const useRequest = () => {
+            const [loading, setLoading] = React.useState(false);
+            const [error, setError] = React.useState('');
+            const run = async (request) => {
+                setLoading(true);
+                setError('');
+                try {
+                    return await request();
+                } catch (err) {
+                    setError(err.message);
+                    return null;
+                } finally {
+                    setLoading(false);
+                }
+            };
+            return { loading, error, run };
+        };
+
+        const Status = ({ loading, error, message }) => (
+            <div className="status" aria-live="polite">
+                {loading && <div className="loader"><span className="spinner" /> Loading…</div>}
+                {!loading && error && <div className="error">{error}</div>}
+                {!loading && !error && message && <div className="success">{message}</div>}
+            </div>
+        );
+
+        const Poster = ({ serie }) => (
+            <img src={`images/${serie}.jpg`} alt={serie} className="series-image" loading="lazy" />
+        );
+
+        const App = () => {
+            const [searchQuery, setSearchQuery] = React.useState('');
+            const [language, setLanguage] = React.useState('auto');
+            const [topN, setTopN] = React.useState(3);
+            const [detectedLanguage, setDetectedLanguage] = React.useState('');
+            const [searchResults, setSearchResults] = React.useState([]);
+            const [recommendations, setRecommendations] = React.useState([]);
+            const [ratedSeries, setRatedSeries] = React.useState(null);
+            const [seriesList, setSeriesList] = React.useState([]);
+            const [selectedSeries, setSelectedSeries] = React.useState('');
+            const [rating, setRating] = React.useState('');
+            const [rateMessage, setRateMessage] = React.useState('');
+            const [userId, setUserId] = React.useState(localStorage.getItem('userId') || 'default');
+
+            const seriesRequest = useRequest();
+            const searchRequest = useRequest();
+            const recommendRequest = useRequest();
+            const rateRequest = useRequest();
+            const ratedRequest = useRequest();
+
+            React.useEffect(() => {
+                localStorage.setItem('userId', userId);
+            }, [userId]);
+
+            React.useEffect(() => {
+                seriesRequest.run(async () => {
+                    const data = await apiFetch('/series-names?page_size=200');
+                    setSeriesList(data.series);
+                });
+            }, []);
+
+            const user = encodeURIComponent(userId);
+
+            const handleSearch = async (event) => {
+                event.preventDefault();
+                await searchRequest.run(async () => {
+                    const data = await apiFetch('/search', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ query: searchQuery, lang: language, top_n: Number(topN) }),
+                    });
+                    setSearchResults(data.results);
+                    setDetectedLanguage(data.lang);
+                });
+            };
+
+            const handleRecommendations = () => recommendRequest.run(async () => {
+                const data = await apiFetch(`/recommend?top_n=8&user_id=${user}`);
+                setRecommendations(data.recommendations);
+            });
+
+            const fetchRatedSeries = () => ratedRequest.run(async () => {
+                const data = await apiFetch(`/rated-series?page_size=200&user_id=${user}`);
+                setRatedSeries(data.rated_series);
+            });
+
+            const handleRateSeries = async (event) => {
+                event.preventDefault();
+                setRateMessage('');
+                await rateRequest.run(async () => {
+                    const data = await apiFetch('/rate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: userId, serie_name: selectedSeries, rating: parseInt(rating) }),
+                    });
+                    setRateMessage(data.message);
+                });
+            };
+
+            const handleDeleteRating = (serie) => ratedRequest.run(async () => {
+                await apiFetch(`/rated-series/${encodeURIComponent(serie)}?user_id=${user}`, { method: 'DELETE' });
+                const data = await apiFetch(`/rated-series?page_size=200&user_id=${user}`);
+                setRatedSeries(data.rated_series);
+            });
+
+            return (
+                <div className="app-container">
+                    <h1>Series Search and Recommendations</h1>
+
+                    <div className="user-section">
+                        <label htmlFor="user">User</label>
+                        <input id="user" type="text" value={userId} onChange={(e) => setUserId(e.target.value)} />
+                    </div>
+
+                    <form className="search-section" onSubmit={handleSearch}>
+                        <div className="field">
+                            <label htmlFor="lang">Language</label>
+                            <select id="lang" value={language} onChange={(e) => setLanguage(e.target.value)}>
+                                <option value="auto">Auto</option>
+                                <option value="en">English</option>
+                                <option value="fr">French</option>
+                            </select>
+                        </div>
+                        <div className="field grow">
+                            <label htmlFor="query">Keywords</label>
+                            <input
+                                id="query"
+                                type="text"
+                                placeholder="Entrez des mots-clés"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                            />
+                        </div>
+                        <div className="field">
+                            <label htmlFor="top-n">Results</label>
+                            <input
+                                id="top-n"
+                                type="number"
+                                min="1"
+                                max="20"
+                                className="top-n-input"
+                                value={topN}
+                                onChange={(e) => setTopN(e.target.value)}
+                            />
+                        </div>
+                        <button type="submit" disabled={searchRequest.loading || !searchQuery.trim()}>Search</button>
+                    </form>
+
+                    <div className="results-section">
+                        <h2>Search result</h2>
+                        <Status loading={searchRequest.loading} error={searchRequest.error} />
+                        {detectedLanguage && <p>{`Language: ${detectedLanguage}`}</p>}
+                        <ul>
+                            {searchResults.map((result) => (
+                                <li key={result.serie}>
+                                    <Poster serie={result.serie} />
+                                    <div>
+                                        <div>{`Series: ${result.serie}`}</div>
+                                        {(result.year || result.genre) && (
+                                            <div className="metadata">{[result.year, result.genre].filter(Boolean).join(' · ')}</div>
+                                        )}
+                                        <div>{`Rating: ${result.score.toFixed(2)}`}</div>
+                                        {result.keywords.length > 0 && (
+                                            <div className="keywords">
+                                                {result.keywords.map((keyword) => (
+                                                    <span key={keyword} className="keyword">{keyword}</span>
+                                                ))}
+                                            </div>
+                                        )}
+                                        {result.excerpt && <p className="excerpt">{result.excerpt}</p>}
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    <div className="recommendations-section">
+                        <h2>Top Recommendations</h2>
+                        <button onClick={handleRecommendations} disabled={recommendRequest.loading}>Get recommendations</button>
+                        <Status loading={recommendRequest.loading} error={recommendRequest.error} />
+                        <ul>
+                            {recommendations.map((serie) => (
+                                <li key={serie}>
+                                    <Poster serie={serie} />
+                                    <div>{serie}</div>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    <form className="rating-section" onSubmit={handleRateSeries}>
+                        <h2>Rate a serie</h2>
+                        <select value={selectedSeries} onChange={(e) => setSelectedSeries(e.target.value)}>
+                            <option value="">{seriesRequest.loading ? 'Loading series…' : 'Select a serie'}</option>
+                            {seriesList.map((serie) => (
+                                <option key={serie} value={serie}>{serie}</option>
+                            ))}
+                        </select>
+                        <input
+                            type="number"
+                            min="1"
+                            max="10"
+                            placeholder="Note (1-10)"
+                            value={rating}
+                            onChange={(e) => setRating(e.target.value)}
+                        />
+                        <button type="submit" disabled={rateRequest.loading || !selectedSeries || !rating}>Rate</button>
+                        <Status
+                            loading={rateRequest.loading}
+                            error={rateRequest.error || seriesRequest.error}
+                            message={rateMessage}
+                        />
+                    </form>
+
+                    <div className="rated-series-section">
+                        <h2>Rated Series</h2>
+                        <button onClick={fetchRatedSeries} disabled={ratedRequest.loading}>Get rated series</button>
+                        <Status loading={ratedRequest.loading} error={ratedRequest.error} />
+                        <ul>
+                            {ratedSeries && ratedSeries.length === 0 && <li>There are no rated series</li>}
+                            {(ratedSeries || []).map((result) => (
+                                <li key={result.serie}>
+                                    <Poster serie={result.serie} />
+                                    <div>
+                                        <div>{`Series: ${result.serie}`}</div>
+                                        <div>{`Note: ${result.rating}`}</div>
+                                        <button className="secondary" onClick={() => handleDeleteRating(result.serie)}>
+                                            Delete
+                                        </button>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                </div>
+            );
+        };
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>

@@ -4,7 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tvsearchengine"
-version = "0.1.0"
+version = "0.2.0"
+license = "MIT"
 description = "Moteur de recherche et de recommandation de séries TV basé sur leurs sous-titres"
 requires-python = ">=3.10"
 dependencies = [
@@ -22,7 +23,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff", "black"]
+dev = ["pytest", "pytest-cov", "httpx2", "ruff", "black"]
 
 [tool.setuptools.packages.find]
 include = ["src*"]
@@ -42,3 +43,11 @@ extend-exclude = ["env"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.coverage.run]
+source = ["src"]
+omit = ["src/**/*_example.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true

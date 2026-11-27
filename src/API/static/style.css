@@ -1,0 +1,261 @@
+/* Style général */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'Arial', sans-serif;
+    background-color: #121212;
+    color: #ffffff;
+}
+
+/* Conteneur principal */
+.app-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* Titres */
+h1 {
+    text-align: center;
+    font-size: 2.5rem;
+    color: #e50914;
+}
+
+h2 {
+    font-size: 1.8rem;
+    margin-top: 30px;
+    color: #ffffff;
+    border-bottom: 2px solid #e50914;
+    padding-bottom: 5px;
+}
+
+/* Entrées et boutons */
+label {
+    display: block;
+    font-size: 0.9rem;
+    color: #b3b3b3;
+}
+
+input, select, button {
+    display: block;
+    width: 100%;
+    margin: 10px 0;
+    padding: 10px;
+    font-size: 1rem;
+    border: none;
+    border-radius: 5px;
+}
+
+button {
+    background-color: #e50914;
+    color: white;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+button:hover:not(:disabled) {
+    background-color: #f40612;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+button.secondary {
+    background-color: #333;
+    padding: 6px;
+    font-size: 0.9rem;
+}
+
+/* Formulaire de recherche : champs sur une ligne, empilés sur mobile */
+.search-section {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+}
+
+.search-section .field.grow {
+    flex: 1;
+}
+
+.search-section button {
+    width: auto;
+    padding: 10px 25px;
+}
+
+.top-n-input {
+    width: 80px;
+}
+
+/* Chargement, erreurs et confirmations */
+.status {
+    min-height: 1.5em;
+}
+
+.loader {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #b3b3b3;
+}
+
+.spinner {
+    width: 16px;
+    height: 16px;
+    border: 3px solid #333;
+    border-top-color: #e50914;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.error {
+    background: #3a1214;
+    border: 1px solid #e50914;
+    color: #ffb3b6;
+    padding: 10px;
+    border-radius: 5px;
+}
+
+.success {
+    background: #12301b;
+    border: 1px solid #2e9e50;
+    color: #b6f0c6;
+    padding: 10px;
+    border-radius: 5px;
+}
+
+/* Listes */
+ul {
+    list-style-type: none;
+    padding: 0;
+}
+
+li {
+    background: #222;
+    margin: 5px 0;
+    padding: 10px;
+    border-radius: 5px;
+    border: 1px solid #333;
+}
+
+/* Images des séries */
+.series-image {
+    width: 200px;
+    max-width: 100%;
+    height: auto;
+    border-radius: 5px;
+    margin: 5px;
+}
+
+/* Conteneur des listes d'images */
+.results-section ul,
+.recommendations-section ul,
+.rated-series-section ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    padding: 0;
+    gap: 20px;
+}
+
+/* Items de liste */
+.results-section li,
+.recommendations-section li,
+.rated-series-section li {
+    flex: 0 1 210px;
+    margin: 0;
+    text-align: center;
+    background: none;
+}
+
+/* Métadonnées, mots-clés trouvés et extrait de sous-titres des résultats */
+.metadata {
+    color: #b3b3b3;
+    font-size: 0.9em;
+}
+
+.keywords {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 5px;
+}
+
+.keyword {
+    background-color: #e50914;
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 2px 8px;
+    font-size: 0.85em;
+}
+
+.excerpt {
+    max-width: 200px;
+    margin: 5px auto 0;
+    font-size: 0.85em;
+    font-style: italic;
+    color: #b3b3b3;
+}
+
+/* Écrans mobiles */
+@media (max-width: 768px) {
+    .app-container {
+        padding: 12px;
+    }
+
+    h1 {
+        font-size: 1.8rem;
+    }
+
+    h2 {
+        font-size: 1.4rem;
+    }
+
+    .search-section {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+    }
+
+    .search-section button,
+    .top-n-input {
+        width: 100%;
+    }
+
+    /* Deux affiches par ligne */
+    .results-section ul,
+    .recommendations-section ul,
+    .rated-series-section ul {
+        gap: 10px;
+    }
+
+    .results-section li,
+    .recommendations-section li,
+    .rated-series-section li {
+        flex: 0 1 calc(50% - 5px);
+    }
+
+    .series-image {
+        width: 100%;
+        margin: 0;
+    }
+
+    .excerpt {
+        max-width: none;
+    }
+
+    input, select, button {
+        font-size: 16px; /* évite le zoom automatique sur iOS */
+    }
+}

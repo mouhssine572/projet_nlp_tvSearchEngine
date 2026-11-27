@@ -5,11 +5,14 @@ from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from src.config import (
     DB_PATH,
     EMBEDDINGS_PATHS,
+    FRONTEND_DIR,
+    IMAGES_DIR,
     INDEX_METHOD,
     MAX_PAGE_SIZE,
     PAGE_SIZE,
@@ -211,3 +214,8 @@ def get_rated_series(user_id: UserId, page: Page = 1, page_size: PageSize = PAGE
         return {"user_id": user_id, "rated_series": formatted_results, **pagination(page, page_size, total)}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error while fetching rated series: {e}") from e
+
+
+# Web interface and series posters, mounted after the API routes so that the routes keep priority
+app.mount("/images", StaticFiles(directory=IMAGES_DIR), name="images")
+app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True, check_dir=False), name="frontend")

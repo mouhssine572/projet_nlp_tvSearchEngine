@@ -12,3 +12,12 @@ __pycache__/
 # Embeddings générés
 *.pkl
 embeddings_*/
+
+# Frontend Vite
+node_modules/
+frontend/dist/
+
+# Couverture des tests
+.coverage
+coverage.xml
+htmlcov/

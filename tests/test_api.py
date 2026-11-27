@@ -128,3 +128,26 @@ def test_recommend_par_utilisateur(client):
 
 def test_recommend_sans_utilisateur(client):
     assert client.get("/recommend").status_code == 422
+
+
+# --- Interface web ---
+
+
+def test_interface_servie(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "unpkg.com/react@" in response.text  # React chargé depuis un CDN
+    assert "http://127.0.0.1:8000" not in response.text  # URL relatives
+
+
+def test_feuille_de_style_et_images_servies(client):
+    assert client.get("/style.css").status_code == 200
+    response = client.get("/images/dexter.jpg")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/jpeg"
+
+
+def test_code_python_non_servi(client):
+    assert client.get("/web_services.py").status_code == 404
+    assert client.get("/images/inconnue.jpg").status_code == 404

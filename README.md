@@ -19,7 +19,8 @@ Projet réalisé dans le cadre de la SAE S5.
 - **Notation multi-utilisateurs** : chaque utilisateur peut noter les séries de 1 à 10, modifier ou supprimer ses notes.
 - **Recommandation personnalisée** : suggestion des séries les plus proches de celles que l'utilisateur a bien notées, sans les séries qu'il a déjà notées.
 - **Métadonnées** : année de première diffusion et genres, récupérés depuis TMDB et renvoyés avec les résultats de recherche.
-- **Interface web** : page React connectée à une API FastAPI.
+- **Interface web** : page React servie par l'API FastAPI, utilisable sur mobile, et une version Vite dans `frontend/`.
+- **Docker** : image de l'API et `docker-compose` avec un volume pour les données.
 
 ## Architecture
 
@@ -36,8 +37,12 @@ tvSearchEngine/
 │   ├── recom_engine/            # notation (multi-utilisateurs) et recommandation
 │   ├── metadata/                # récupération des métadonnées depuis TMDB
 │   ├── evaluation/              # requêtes annotées et calcul de la précision à k
-│   └── API/                     # API FastAPI + frontend React (index.html, images)
-└── tests/                       # tests pytest + base de test
+│   └── API/                     # API FastAPI
+│       └── static/              # interface servie par l'API (index.html, style.css, images)
+├── frontend/                    # interface React avec Vite (facultative)
+├── tests/                       # tests pytest + base de test
+├── Dockerfile, docker-compose.yml
+└── CHANGELOG.md, LICENSE
 ```
 
 ### Pipeline de données
@@ -74,11 +79,11 @@ env\Scripts\activate
 # Linux / macOS
 source env/bin/activate
 
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # ou requirements.txt sans les outils de test et de lint
 pip install -e . --no-deps
 ```
 
-Les versions des dépendances sont fixées dans `requirements.txt`.
+Les versions des dépendances sont fixées dans `requirements.txt` (exécution) et `requirements-dev.txt` (tests, couverture, lint).
 
 ## Préparation des données
 
@@ -140,7 +145,48 @@ L'API est alors disponible sur `http://127.0.0.1:8000` et sa documentation inter
 
 ### Interface web
 
-Ouvrir `src/API/index.html` dans un navigateur, l'API étant lancée.
+L'interface est servie par l'API : une fois l'API lancée, ouvrir `http://127.0.0.1:8000/`. Les affiches sont servies sur `/images/<série>.jpg`. La page appelle l'API avec des URL relatives et charge React depuis un CDN (unpkg), il faut donc un accès à internet. Elle affiche un indicateur pendant les appels à l'API et les messages d'erreur renvoyés par l'API. La mise en page s'adapte aux écrans mobiles.
+
+### Interface Vite (facultative)
+
+Le dossier `frontend/` contient une version de l'interface construite avec [Vite](https://vite.dev) et React 18, en trois pages : recherche, notes (avec pagination) et recommandations. Prérequis : Node.js 20 ou plus récent.
+
+```bash
+cd frontend
+npm install
+npm run dev     # http://localhost:5173, les appels à l'API sont redirigés vers http://127.0.0.1:8000
+npm run build   # version de production dans frontend/dist
+```
+
+Pour que l'API serve le build Vite à la place de la page statique :
+
+```powershell
+$env:TVSEARCH_FRONTEND_DIR = "frontend/dist"
+uvicorn src.API.web_services:app
+```
+
+## Docker
+
+L'image contient l'API et l'interface (version CPU de torch). Les données ne sont pas dans l'image : le dossier `data/` (base `subtitleData.db`, index txtai) est monté comme volume, et le modèle d'embeddings est gardé dans le volume `hf-cache`.
+
+```bash
+docker compose up --build        # API et interface sur http://localhost:8000
+docker compose up -d             # en arrière-plan
+docker compose logs -f api
+docker compose down
+```
+
+Au premier lancement, les index txtai sont créés dans `data/` à partir de la base, ce qui prend quelques minutes. Les lancements suivants les réutilisent. La méthode d'indexation se choisit avec la variable `TVSEARCH_INDEX_METHOD` :
+
+```bash
+TVSEARCH_INDEX_METHOD=excerpts docker compose up
+```
+
+Pour récupérer les métadonnées depuis TMDB avec la même image :
+
+```bash
+TMDB_API_KEY=<clé> docker compose run --rm metadata
+```
 
 ### Recherche en ligne de commande
 
@@ -239,14 +285,25 @@ Avec le bonus, les extraits font légèrement mieux : ils corrigent la requête 
 
 ```bash
 pytest tests/
+pytest --cov --cov-report=term-missing   # avec le rapport de couverture
 ruff check src tests     # lint
 black --check src tests  # vérification du formatage (black src tests pour formater)
 ```
 
-La configuration de ruff et black (lignes de 120 caractères) est dans `pyproject.toml`. À chaque push sur `main` et à chaque pull request, le workflow GitHub Actions `.github/workflows/ci.yml` lance le lint puis les tests.
+La configuration de ruff, black et coverage (lignes de 120 caractères) est dans `pyproject.toml`. Les tests de l'API (`tests/test_api.py`) utilisent le `TestClient` de FastAPI sur une copie de la base de test : ils ne modifient pas `tests/test_series.db`. La couverture est d'environ 80 %.
+
+À chaque push sur `main` et à chaque pull request, le workflow GitHub Actions `.github/workflows/ci.yml` lance trois jobs :
+- `lint` : ruff et black ;
+- `tests` : pytest avec le rapport de couverture, affiché dans le résumé du workflow et publié en artefact (`coverage.xml`) ;
+- `frontend` : build de l'interface Vite.
 
 ## Technologies
 
 - **Python** : FastAPI, Uvicorn, SQLite
 - **NLP** : txtai, scikit-learn (TF-IDF), NLTK, langdetect, charset-normalizer, pysrt
-- **Frontend** : React (sans build, via Babel standalone)
+- **Frontend** : React 18 (page statique avec Babel standalone, ou Vite dans `frontend/`)
+- **Outils** : pytest, coverage, ruff, black, GitHub Actions, Docker
+
+## Licence
+
+Projet distribué sous licence MIT (voir [LICENSE](LICENSE)). Les changements sont listés dans le [CHANGELOG](CHANGELOG.md).

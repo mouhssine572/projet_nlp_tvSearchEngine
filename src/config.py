@@ -42,3 +42,8 @@ MAX_PAGE_SIZE = 200
 TMDB_API_URL = "https://api.themoviedb.org/3"
 TMDB_LANGUAGE = "fr-FR"
 TMDB_TITLES_PATH = SRC_DIR / "metadata" / "titles.json"
+
+# Interface web servie par l'API : la page statique par défaut, ou le build Vite (frontend/dist)
+STATIC_DIR = SRC_DIR / "API" / "static"
+IMAGES_DIR = STATIC_DIR / "images"
+FRONTEND_DIR = Path(os.environ.get("TVSEARCH_FRONTEND_DIR", STATIC_DIR))
