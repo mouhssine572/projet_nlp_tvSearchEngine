@@ -35,25 +35,36 @@ def test_search_request_sans_requete():
 
 @pytest.mark.parametrize("rating", [1, 5, 10])
 def test_rate_request_note_valide(rating):
-    request = RateSeriesRequest(serie_name="breakingbad", rating=rating)
+    request = RateSeriesRequest(user_id="alice", serie_name="breakingbad", rating=rating)
     assert request.rating == rating
 
 
 @pytest.mark.parametrize("rating", [0, 11, -3, "abc", None])
 def test_rate_request_note_invalide(rating):
     with pytest.raises(ValidationError):
-        RateSeriesRequest(serie_name="breakingbad", rating=rating)
+        RateSeriesRequest(user_id="alice", serie_name="breakingbad", rating=rating)
 
 
 @pytest.mark.parametrize("rating", [0, 10.5, -1])
-def test_rate_series_note_hors_plage(rating):
+def test_rate_series_note_hors_plage(rating, db_copy):
     with pytest.raises(ValueError):
-        rate_series("breakingbad", rating, DB_PATH)
+        rate_series("breakingbad", rating, db_copy, "alice")
 
 
-def test_rate_series_serie_inconnue():
+def test_rate_series_serie_inconnue(db_copy):
     with pytest.raises(LookupError, match="not found"):
-        rate_series("serie_qui_nexiste_pas", 7, DB_PATH)
+        rate_series("serie_qui_nexiste_pas", 7, db_copy, "alice")
+
+
+@pytest.mark.parametrize("user_id", ["", "a b", "x" * 51, "alice;--", "élodie"])
+def test_rate_request_utilisateur_invalide(user_id):
+    with pytest.raises(ValidationError):
+        RateSeriesRequest(user_id=user_id, serie_name="breakingbad", rating=5)
+
+
+def test_rate_request_sans_utilisateur():
+    with pytest.raises(ValidationError):
+        RateSeriesRequest(serie_name="breakingbad", rating=5)
 
 
 # --- Noms de colonnes SQL ---

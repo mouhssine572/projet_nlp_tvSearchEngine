@@ -1,19 +1,33 @@
 import logging
 import os
 from contextlib import asynccontextmanager
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from src.config import DB_PATH, EMBEDDINGS_PATHS, INDEX_METHOD, SEARCH_KEYWORD_BONUS, SEARCH_TOP_N
+from src.config import (
+    DB_PATH,
+    EMBEDDINGS_PATHS,
+    INDEX_METHOD,
+    MAX_PAGE_SIZE,
+    PAGE_SIZE,
+    SEARCH_KEYWORD_BONUS,
+    SEARCH_TOP_N,
+)
 from src.recom_engine.prog_recom import recommend_related_series
-from src.recom_engine.series_rating import fetch_rated_series, rate_series
+from src.recom_engine.series_rating import (
+    count_rated_series,
+    delete_rating,
+    ensure_rating_tables,
+    fetch_rated_series,
+    rate_series,
+)
 from src.search_engine.indexing import check_index_method, get_index_path, load_or_create_index
 from src.search_engine.query_processing import detect_query_language
 from src.search_engine.search_engine_functions import search_series
-from src.utile import load_or_create_embeddings, print_all_series_names
+from src.utile import count_series, fetch_series_names, load_or_create_embeddings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -29,6 +43,7 @@ async def lifespan(app):
     logger.info("FastAPI is running in directory: %s", os.getcwd())
     method = check_index_method(INDEX_METHOD)
     logger.info("Search index method: %s", method)
+    ensure_rating_tables(DB_PATH)  # creates the rating tables and migrates the old ratings
     for lang, index_path in EMBEDDINGS_PATHS.items():
         EMBEDDINGS[lang] = load_or_create_embeddings(DB_PATH, "serie_nom", f"serie_kw_{lang}", index_path)
         SEARCH_INDEX[lang] = EMBEDDINGS[lang] if method == "keywords" else load_or_create_index(DB_PATH, lang, method)
@@ -48,6 +63,13 @@ app.add_middleware(
 )
 
 
+# Identifiant d'un utilisateur : lettres, chiffres, '.', '_' ou '-'
+USER_ID_PATTERN = r"^[A-Za-z0-9._-]{1,50}$"
+UserId = Annotated[str, Query(pattern=USER_ID_PATTERN, description="identifiant de l'utilisateur")]
+Page = Annotated[int, Query(ge=1, description="numéro de la page (à partir de 1)")]
+PageSize = Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE, description="nombre d'éléments par page")]
+
+
 class SearchRequest(BaseModel):
     query: str
     lang: Literal["fr", "en", "auto"] = "auto"  # "auto" : langue détectée à partir de la requête
@@ -56,19 +78,24 @@ class SearchRequest(BaseModel):
 
 
 class RateSeriesRequest(BaseModel):
+    user_id: str = Field(pattern=USER_ID_PATTERN)
     serie_name: str
     rating: int = Field(ge=1, le=10)
 
 
+def pagination(page: int, page_size: int, total: int) -> dict:
+    """Informations de pagination renvoyées avec chaque liste."""
+    return {"page": page, "page_size": page_size, "total": total, "pages": (total + page_size - 1) // page_size}
+
+
 @app.get("/series-names")
-def get_series_names():
+def get_series_names(page: Page = 1, page_size: PageSize = PAGE_SIZE):
     """
-    Endpoint to fetch all series names for the dropdown.
+    Endpoint to fetch the series names, sorted by name and paginated.
     """
     try:
-        db_path = DB_PATH
-        series_names = print_all_series_names(db_path)
-        return {"series": series_names}
+        series_names = fetch_series_names(DB_PATH, limit=page_size, offset=(page - 1) * page_size)
+        return {"series": series_names, **pagination(page, page_size, count_series(DB_PATH))}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error fetching series names: {e}") from e
 
@@ -101,7 +128,14 @@ def search_series_endpoint(request: SearchRequest):
         )
 
         formatted_results = [
-            {"serie": result.serie, "score": result.score, "keywords": result.keywords, "excerpt": result.excerpt}
+            {
+                "serie": result.serie,
+                "score": result.score,
+                "keywords": result.keywords,
+                "excerpt": result.excerpt,
+                "year": result.year,
+                "genre": result.genre,
+            }
             for result in results
         ]
 
@@ -111,19 +145,28 @@ def search_series_endpoint(request: SearchRequest):
 
 
 @app.get("/recommend")
-def recommend_series(top_n: int = 10):
+def recommend_series(user_id: UserId, top_n: Annotated[int, Query(ge=1, le=50)] = 10):
+    """
+    Endpoint to recommend series to a user, based on the series they rated well.
+    """
     try:
-        db_path = DB_PATH
         name_column = "serie_nom"
         subtitle_column = "serie_kw_en"
         index_path = EMBEDDINGS_PATHS["en"]  # we use only the English version for the recommendations
         embeddings, rows = EMBEDDINGS["en"]
         recommendations = recommend_related_series(
-            db_path, name_column, subtitle_column, index_path, top_n=top_n, embeddings=embeddings, rows=rows
+            DB_PATH,
+            name_column,
+            subtitle_column,
+            index_path,
+            top_n=top_n,
+            embeddings=embeddings,
+            rows=rows,
+            user_id=user_id,
         )
 
         series_names = [rec[0] for rec in recommendations]
-        return {"recommendations": series_names}
+        return {"user_id": user_id, "recommendations": series_names}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) from e
 
@@ -131,11 +174,10 @@ def recommend_series(top_n: int = 10):
 @app.post("/rate")
 def rate_a_series(request: RateSeriesRequest):
     """
-    Endpoint to rate a series.
+    Endpoint to rate a series (a new rating replaces the previous one of the user).
     """
     try:
-        db_path = DB_PATH
-        rate_series(request.serie_name, request.rating, db_path)
+        rate_series(request.serie_name, request.rating, DB_PATH, request.user_id)
         return {"message": f"Successfully rated '{request.serie_name}' with a score of {request.rating}."}
     except LookupError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
@@ -143,16 +185,29 @@ def rate_a_series(request: RateSeriesRequest):
         raise HTTPException(status_code=500, detail=f"Error while rating the series: {e}") from e
 
 
-@app.get("/rated-series")
-def get_rated_series():
+@app.delete("/rated-series/{serie_name}")
+def delete_a_rating(serie_name: str, user_id: UserId):
     """
-    Endpoint to fetch all rated series.
+    Endpoint to delete the rating of a series by a user.
     """
     try:
-        db_path = DB_PATH
-        rated_series = fetch_rated_series(db_path)
+        delete_rating(serie_name, DB_PATH, user_id)
+        return {"message": f"Rating of '{serie_name}' deleted."}
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error while deleting the rating: {e}") from e
 
+
+@app.get("/rated-series")
+def get_rated_series(user_id: UserId, page: Page = 1, page_size: PageSize = PAGE_SIZE):
+    """
+    Endpoint to fetch the series rated by a user, sorted by name and paginated.
+    """
+    try:
+        rated_series = fetch_rated_series(DB_PATH, user_id, limit=page_size, offset=(page - 1) * page_size)
         formatted_results = [{"serie": name, "rating": rating} for name, rating in rated_series.items()]
-        return {"rated_series": formatted_results}
+        total = count_rated_series(DB_PATH, user_id)
+        return {"user_id": user_id, "rated_series": formatted_results, **pagination(page, page_size, total)}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error while fetching rated series: {e}") from e

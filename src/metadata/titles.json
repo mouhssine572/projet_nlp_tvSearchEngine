@@ -1,0 +1,514 @@
+{
+  "24": {
+    "title": "24",
+    "year": 2001
+  },
+  "90210": {
+    "title": "90210",
+    "year": 2008
+  },
+  "alias": {
+    "title": "Alias",
+    "year": 2001
+  },
+  "angel": {
+    "title": "Angel",
+    "year": 1999
+  },
+  "battlestargalactica": {
+    "title": "Battlestar Galactica",
+    "year": 2004
+  },
+  "betteroffted": {
+    "title": "Better Off Ted",
+    "year": 2009
+  },
+  "bionicwoman": {
+    "title": "Bionic Woman",
+    "year": 2007
+  },
+  "blade": {
+    "title": "Blade: The Series",
+    "year": 2006
+  },
+  "bloodties": {
+    "title": "Blood Ties",
+    "year": 2007
+  },
+  "bones": {
+    "title": "Bones",
+    "year": 2005
+  },
+  "breakingbad": {
+    "title": "Breaking Bad",
+    "year": 2008
+  },
+  "buffy": {
+    "title": "Buffy the Vampire Slayer",
+    "year": 1997
+  },
+  "burnnotice": {
+    "title": "Burn Notice",
+    "year": 2007
+  },
+  "californication": {
+    "title": "Californication",
+    "year": 2007
+  },
+  "caprica": {
+    "title": "Caprica",
+    "year": 2010
+  },
+  "charmed": {
+    "title": "Charmed",
+    "year": 1998
+  },
+  "chuck": {
+    "title": "Chuck",
+    "year": 2007
+  },
+  "coldcase": {
+    "title": "Cold Case",
+    "year": 2003
+  },
+  "community": {
+    "title": "Community",
+    "year": 2009
+  },
+  "criminalminds": {
+    "title": "Criminal Minds",
+    "year": 2005
+  },
+  "cupid": {
+    "title": "Cupid",
+    "year": 2009
+  },
+  "daybreak": {
+    "title": "Day Break",
+    "year": 2006
+  },
+  "demons": {
+    "title": "Demons",
+    "year": 2009
+  },
+  "desperatehousewives": {
+    "title": "Desperate Housewives",
+    "year": 2004
+  },
+  "dexter": {
+    "title": "Dexter",
+    "year": 2006
+  },
+  "dirt": {
+    "title": "Dirt",
+    "year": 2007
+  },
+  "dirtysexymoney": {
+    "title": "Dirty Sexy Money",
+    "year": 2007
+  },
+  "doctorwho": {
+    "title": "Doctor Who",
+    "year": 2005
+  },
+  "dollhouse": {
+    "title": "Dollhouse",
+    "year": 2009
+  },
+  "eleventhhour": {
+    "title": "Eleventh Hour",
+    "year": 2008
+  },
+  "entourage": {
+    "title": "Entourage",
+    "year": 2004
+  },
+  "eureka": {
+    "title": "Eureka",
+    "year": 2006
+  },
+  "extras": {
+    "title": "Extras",
+    "year": 2005
+  },
+  "fearitself": {
+    "title": "Fear Itself",
+    "year": 2008
+  },
+  "flashforward": {
+    "title": "FlashForward",
+    "year": 2009
+  },
+  "flashpoint": {
+    "title": "Flashpoint",
+    "year": 2008
+  },
+  "flightoftheconchords": {
+    "title": "Flight of the Conchords",
+    "year": 2007
+  },
+  "fridaynightlights": {
+    "title": "Friday Night Lights",
+    "year": 2006
+  },
+  "friends": {
+    "title": "Friends",
+    "year": 1994
+  },
+  "fringe": {
+    "title": "Fringe",
+    "year": 2008
+  },
+  "futurama": {
+    "title": "Futurama",
+    "year": 1999
+  },
+  "garyunmarried": {
+    "title": "Gary Unmarried",
+    "year": 2008
+  },
+  "ghostwhisperer": {
+    "title": "Ghost Whisperer",
+    "year": 2005
+  },
+  "gossipgirl": {
+    "title": "Gossip Girl",
+    "year": 2007
+  },
+  "greek": {
+    "title": "Greek",
+    "year": 2007
+  },
+  "greysanatomy": {
+    "title": "Grey's Anatomy",
+    "year": 2005
+  },
+  "heroes": {
+    "title": "Heroes",
+    "year": 2006
+  },
+  "house": {
+    "title": "House",
+    "year": 2004
+  },
+  "howimetyourmother": {
+    "title": "How I Met Your Mother",
+    "year": 2005
+  },
+  "intreatment": {
+    "title": "In Treatment",
+    "year": 2008
+  },
+  "invasion": {
+    "title": "Invasion",
+    "year": 2005
+  },
+  "jake": {
+    "title": "Jake 2.0",
+    "year": 2003
+  },
+  "jekyll": {
+    "title": "Jekyll",
+    "year": 2007
+  },
+  "jericho": {
+    "title": "Jericho",
+    "year": 2006
+  },
+  "johnfromcincinnati": {
+    "title": "John from Cincinnati",
+    "year": 2007
+  },
+  "journeyman": {
+    "title": "Journeyman",
+    "year": 2007
+  },
+  "knightrider": {
+    "title": "Knight Rider",
+    "year": 2008
+  },
+  "kylexy": {
+    "title": "Kyle XY",
+    "year": 2006
+  },
+  "legendoftheseeker": {
+    "title": "Legend of the Seeker",
+    "year": 2008
+  },
+  "leverage": {
+    "title": "Leverage",
+    "year": 2008
+  },
+  "lietome": {
+    "title": "Lie to Me",
+    "year": 2009
+  },
+  "life": {
+    "title": "Life",
+    "year": 2007
+  },
+  "lost": {
+    "title": "Lost",
+    "year": 2004
+  },
+  "madmen": {
+    "title": "Mad Men",
+    "year": 2007
+  },
+  "mastersofscifi": {
+    "title": "Masters of Science Fiction",
+    "year": 2007
+  },
+  "medium": {
+    "title": "Medium",
+    "year": 2005
+  },
+  "melroseplace": {
+    "title": "Melrose Place",
+    "year": 2009
+  },
+  "mental": {
+    "title": "Mental",
+    "year": 2009
+  },
+  "merlin": {
+    "title": "Merlin",
+    "year": 2008
+  },
+  "moonlight": {
+    "title": "Moonlight",
+    "year": 2007
+  },
+  "mynameisearl": {
+    "title": "My Name Is Earl",
+    "year": 2005
+  },
+  "ncis": {
+    "title": "NCIS",
+    "year": 2003
+  },
+  "ncislosangeles": {
+    "title": "NCIS: Los Angeles",
+    "year": 2009
+  },
+  "niptuck": {
+    "title": "Nip/Tuck",
+    "year": 2003
+  },
+  "onetreehill": {
+    "title": "One Tree Hill",
+    "year": 2003
+  },
+  "oz": {
+    "title": "Oz",
+    "year": 1997
+  },
+  "painkillerjane": {
+    "title": "Painkiller Jane",
+    "year": 2007
+  },
+  "primeval": {
+    "title": "Primeval",
+    "year": 2007
+  },
+  "prisonbreak": {
+    "title": "Prison Break",
+    "year": 2005
+  },
+  "privatepractice": {
+    "title": "Private Practice",
+    "year": 2007
+  },
+  "psych": {
+    "title": "Psych",
+    "year": 2006
+  },
+  "pushingdaisies": {
+    "title": "Pushing Daisies",
+    "year": 2007
+  },
+  "raines": {
+    "title": "Raines",
+    "year": 2007
+  },
+  "reaper": {
+    "title": "Reaper",
+    "year": 2007
+  },
+  "robinhood": {
+    "title": "Robin Hood",
+    "year": 2006
+  },
+  "rome": {
+    "title": "Rome",
+    "year": 2005
+  },
+  "samanthawho": {
+    "title": "Samantha Who?",
+    "year": 2007
+  },
+  "sanctuary": {
+    "title": "Sanctuary",
+    "year": 2008
+  },
+  "scrubs": {
+    "title": "Scrubs",
+    "year": 2001
+  },
+  "sexandthecity": {
+    "title": "Sex and the City",
+    "year": 1998
+  },
+  "sixfeetunder": {
+    "title": "Six Feet Under",
+    "year": 2001
+  },
+  "skins": {
+    "title": "Skins",
+    "year": 2007
+  },
+  "smallville": {
+    "title": "Smallville",
+    "year": 2001
+  },
+  "sonsofanarchy": {
+    "title": "Sons of Anarchy",
+    "year": 2008
+  },
+  "southpark": {
+    "title": "South Park",
+    "year": 1997
+  },
+  "spaced": {
+    "title": "Spaced",
+    "year": 1999
+  },
+  "stargateatlantis": {
+    "title": "Stargate Atlantis",
+    "year": 2004
+  },
+  "stargatesg1": {
+    "title": "Stargate SG-1",
+    "year": 1997
+  },
+  "stargateuniverse": {
+    "title": "Stargate Universe",
+    "year": 2009
+  },
+  "supernatural": {
+    "title": "Supernatural",
+    "year": 2005
+  },
+  "swingtown": {
+    "title": "Swingtown",
+    "year": 2008
+  },
+  "the4400": {
+    "title": "The 4400",
+    "year": 2004
+  },
+  "thebigbangtheory": {
+    "title": "The Big Bang Theory",
+    "year": 2007
+  },
+  "theblackdonnellys": {
+    "title": "The Black Donnellys",
+    "year": 2007
+  },
+  "thekillpoint": {
+    "title": "The Kill Point",
+    "year": 2007
+  },
+  "thelostroom": {
+    "title": "The Lost Room",
+    "year": 2006
+  },
+  "thementalist": {
+    "title": "The Mentalist",
+    "year": 2008
+  },
+  "thenine": {
+    "title": "The Nine",
+    "year": 2006
+  },
+  "theoc": {
+    "title": "The O.C.",
+    "year": 2003
+  },
+  "thepretender": {
+    "title": "The Pretender",
+    "year": 1996
+  },
+  "theriches": {
+    "title": "The Riches",
+    "year": 2007
+  },
+  "thesarahconnorchronicles": {
+    "title": "Terminator: The Sarah Connor Chronicles",
+    "year": 2008
+  },
+  "theshield": {
+    "title": "The Shield",
+    "year": 2002
+  },
+  "thesopranos": {
+    "title": "The Sopranos",
+    "year": 1999
+  },
+  "thetudors": {
+    "title": "The Tudors",
+    "year": 2007
+  },
+  "thevampirediaries": {
+    "title": "The Vampire Diaries",
+    "year": 2009
+  },
+  "thewire": {
+    "title": "The Wire",
+    "year": 2002
+  },
+  "torchwood": {
+    "title": "Torchwood",
+    "year": 2006
+  },
+  "traveler": {
+    "title": "Traveler",
+    "year": 2007
+  },
+  "trucalling": {
+    "title": "Tru Calling",
+    "year": 2003
+  },
+  "trueblood": {
+    "title": "True Blood",
+    "year": 2008
+  },
+  "uglybetty": {
+    "title": "Ugly Betty",
+    "year": 2006
+  },
+  "v": {
+    "title": "V",
+    "year": 2009
+  },
+  "veronicamars": {
+    "title": "Veronica Mars",
+    "year": 2004
+  },
+  "weeds": {
+    "title": "Weeds",
+    "year": 2005
+  },
+  "whitechapel": {
+    "title": "Whitechapel",
+    "year": 2009
+  },
+  "womensmurderclub": {
+    "title": "Women's Murder Club",
+    "year": 2007
+  },
+  "xfiles": {
+    "title": "The X-Files",
+    "year": 1993
+  }
+}

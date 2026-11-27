@@ -46,6 +46,28 @@ def print_all_series_names(db_path: StrPath) -> list[str]:
         conn.close()
 
 
+# Fonction pour obtenir une page de noms de séries, triés par nom
+def fetch_series_names(db_path: StrPath, limit: int | None = None, offset: int = 0) -> list[str]:
+    conn = connect_to_database(db_path)
+    try:
+        cursor = conn.execute(
+            "SELECT serie_nom FROM series ORDER BY serie_nom LIMIT ? OFFSET ?;",
+            (-1 if limit is None else limit, offset),
+        )
+        return [row[0] for row in cursor.fetchall()]
+    finally:
+        conn.close()
+
+
+# Fonction pour compter les séries de la base
+def count_series(db_path: StrPath) -> int:
+    conn = connect_to_database(db_path)
+    try:
+        return conn.execute("SELECT COUNT(*) FROM series;").fetchone()[0]
+    finally:
+        conn.close()
+
+
 # Fonction pour récupérer les sous-titres et les noms des séries (subtitle_column peut etre serie_sub_fr/serie_sub_en)
 def fetch_series_corpus(cursor: sqlite3.Cursor, subtitle_column: str) -> tuple[list[str], list[str]]:
     validate_column(subtitle_column)

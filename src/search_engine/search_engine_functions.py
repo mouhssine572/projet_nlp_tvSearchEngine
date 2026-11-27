@@ -7,6 +7,7 @@ from txtai.embeddings import Embeddings
 
 from src import utile
 from src.config import SEARCH_KEYWORD_BONUS, SEARCH_TOP_N
+from src.metadata.tmdb import fetch_metadata
 from src.search_engine.indexing import row_index_of
 from src.search_engine.query_processing import (
     Lang,
@@ -25,6 +26,8 @@ class SearchResult(NamedTuple):
     score: float
     keywords: list[str]  # mots-clés de la série présents dans la requête
     excerpt: str | None = None  # extrait des sous-titres autour d'un mot de la requête
+    year: int | None = None  # année de première diffusion (métadonnées TMDB)
+    genre: str | None = None  # genres séparés par des virgules (métadonnées TMDB)
 
 
 def fetch_excerpts(
@@ -116,6 +119,16 @@ def search_series(
                 logger.warning("Excerpts unavailable: %s", e)
                 excerpts = {}
             top_results = [result._replace(excerpt=excerpts.get(result.serie)) for result in top_results]
+
+        if top_results:
+            try:
+                metadata = fetch_metadata(db_path, [result.serie for result in top_results])
+            except sqlite3.Error as e:
+                logger.warning("Metadata unavailable: %s", e)
+                metadata = {}
+            for i, result in enumerate(top_results):
+                year, genre = metadata.get(result.serie, (None, None))
+                top_results[i] = result._replace(year=year, genre=genre)
 
         return top_results
     except Exception as e:

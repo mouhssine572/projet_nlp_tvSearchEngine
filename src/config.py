@@ -30,3 +30,15 @@ EXCERPT_EMBEDDINGS_PATHS = {
     "fr": DATA_DIR / "embeddings_excerpts_fr",
     "en": DATA_DIR / "embeddings_excerpts_en",
 }
+
+# Recommandations : une série est considérée comme appréciée à partir de cette note (sur 10)
+RECOMMEND_MIN_RATING = 7
+
+# Pagination des listes renvoyées par l'API
+PAGE_SIZE = 50
+MAX_PAGE_SIZE = 200
+
+# Métadonnées récupérées depuis TMDB (clé d'API dans la variable d'environnement TMDB_API_KEY)
+TMDB_API_URL = "https://api.themoviedb.org/3"
+TMDB_LANGUAGE = "fr-FR"
+TMDB_TITLES_PATH = SRC_DIR / "metadata" / "titles.json"

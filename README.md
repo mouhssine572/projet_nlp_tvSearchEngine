@@ -16,8 +16,9 @@ Projet réalisé dans le cadre de la SAE S5.
 - **Recherche sémantique** : recherche par mots-clés en FR ou EN, basée sur des embeddings [txtai](https://github.com/neuml/txtai) combinés à un bonus de correspondance exacte des mots-clés. La requête est normalisée (minuscules, accents, mots vides) et sa langue peut être détectée automatiquement ; le nombre de résultats (3 par défaut) et le bonus sont paramétrables.
 - **Explicabilité** : chaque résultat indique les mots-clés trouvés et un extrait des sous-titres.
 - **Extraction de mots-clés** : les 1000 termes les plus caractéristiques de chaque série sont extraits par TF-IDF.
-- **Notation** : chaque série peut être notée de 1 à 10.
-- **Recommandation** : suggestion de séries similaires, pondérée par les notes données par l'utilisateur.
+- **Notation multi-utilisateurs** : chaque utilisateur peut noter les séries de 1 à 10, modifier ou supprimer ses notes.
+- **Recommandation personnalisée** : suggestion des séries les plus proches de celles que l'utilisateur a bien notées, sans les séries qu'il a déjà notées.
+- **Métadonnées** : année de première diffusion et genres, récupérés depuis TMDB et renvoyés avec les résultats de recherche.
 - **Interface web** : page React connectée à une API FastAPI.
 
 ## Architecture
@@ -32,7 +33,8 @@ tvSearchEngine/
 │   ├── utile.py                 # fonctions partagées (BDD, embeddings)
 │   ├── data_cleaning/           # pipeline : dézippage, nettoyage, détection de langue, création BDD
 │   ├── search_engine/           # extraction TF-IDF + moteur de recherche
-│   ├── recom_engine/            # notation et recommandation
+│   ├── recom_engine/            # notation (multi-utilisateurs) et recommandation
+│   ├── metadata/                # récupération des métadonnées depuis TMDB
 │   ├── evaluation/              # requêtes annotées et calcul de la précision à k
 │   └── API/                     # API FastAPI + frontend React (index.html, images)
 └── tests/                       # tests pytest + base de test
@@ -47,6 +49,17 @@ tvSearchEngine/
 5. **Insertion** dans la base SQLite (`series` : `serie_nom`, `serie_sub_fr`, `serie_sub_en`).
 6. **Extraction des mots-clés** TF-IDF (`serie_kw_fr`, `serie_kw_en`).
 7. **Calcul des embeddings** txtai, enregistrés au format txtai dans `data/`.
+8. **Métadonnées** (facultatif) : année et genres depuis TMDB (`serie_annee`, `serie_genre`).
+
+### Base de données
+
+| Table     | Colonnes                                                                 |
+|-----------|--------------------------------------------------------------------------|
+| `series`  | `serie_id`, `serie_nom`, `serie_sub_fr/en`, `serie_kw_fr/en`, `serie_annee`, `serie_genre` |
+| `users`   | `user_id` (identifiant choisi par l'utilisateur), `created_at`           |
+| `ratings` | `user_id`, `serie_id`, `rating` (1 à 10), `rated_at` — une note par utilisateur et par série |
+
+Les tables `users` et `ratings` sont créées au lancement de l'API. Les notes de l'ancienne colonne `series.serie_note` y sont alors migrées au nom de l'utilisateur `default`, puis la colonne est supprimée.
 
 ## Installation
 
@@ -80,6 +93,18 @@ python database_prep.py
 cd ../search_engine
 python extract_key_words.py
 ```
+
+### Métadonnées depuis TMDB
+
+L'année de première diffusion et les genres de chaque série sont récupérés avec l'API de [TMDB](https://developer.themoviedb.org) (clé d'API v3 gratuite, à créer sur le site). Depuis la racine du projet :
+
+```powershell
+$env:TMDB_API_KEY = "<clé>"
+python -m src.metadata.tmdb            # séries sans métadonnées uniquement
+python -m src.metadata.tmdb --overwrite  # toutes les séries
+```
+
+Les noms de la base (`breakingbad`) sont associés à leur titre et à leur année (`Breaking Bad`, 2008) dans `src/metadata/titles.json`, pour éviter les homonymes (`V`, `Knight Rider`…). Les genres sont en français par défaut (`--language en-US` pour l'anglais). Sans ce script, la recherche fonctionne et renvoie `null` pour l'année et le genre.
 
 ### Génération des embeddings
 
@@ -128,11 +153,20 @@ python search_engine.py
 
 | Méthode | Route            | Description                                     | Corps / paramètres                       |
 |---------|------------------|-------------------------------------------------|------------------------------------------|
-| GET     | `/series-names`  | Liste de toutes les séries                      | —                                        |
+| GET     | `/series-names`  | Liste des séries, triée par nom (paginée)       | `?page=1&page_size=50`                   |
 | POST    | `/search`        | Recherche de séries par mots-clés               | `{"query": "...", "lang": "auto" \| "fr" \| "en", "top_n": 3, "keyword_bonus": 0.3}` (seul `query` est obligatoire) |
-| GET     | `/recommend`     | Séries recommandées                             | `?top_n=10`                              |
-| POST    | `/rate`          | Noter une série (1 à 10)                        | `{"serie_name": "...", "rating": 8}`     |
-| GET     | `/rated-series`  | Liste des séries notées                         | —                                        |
+| GET     | `/recommend`     | Séries recommandées à un utilisateur            | `?user_id=alice&top_n=10`                |
+| POST    | `/rate`          | Noter une série (1 à 10), remplace l'ancienne note | `{"user_id": "alice", "serie_name": "...", "rating": 8}` |
+| GET     | `/rated-series`  | Séries notées par un utilisateur (paginée)      | `?user_id=alice&page=1&page_size=50`     |
+| DELETE  | `/rated-series/{serie_name}` | Supprimer la note d'un utilisateur  | `?user_id=alice`                         |
+
+`user_id` contient 1 à 50 lettres, chiffres, `.`, `_` ou `-`. Un utilisateur est créé à sa première note. Les résultats de `/search` contiennent `year` et `genre` (ou `null` si les métadonnées n'ont pas été récupérées).
+
+Les listes paginées renvoient aussi `page`, `page_size`, `total` (nombre d'éléments) et `pages` (nombre de pages). `page_size` vaut 50 par défaut et 200 au maximum.
+
+### Recommandations
+
+Les séries notées au moins 7/10 (`RECOMMEND_MIN_RATING` dans `src/config.py`) servent de base. Le score d'une série candidate est la moyenne de ses similarités avec ces séries, pondérée par leurs notes : une série notée 10 compte plus qu'une série notée 7. Les séries déjà notées, bien ou mal, ne sont jamais recommandées. Un utilisateur qui n'a encore rien noté au-dessus du seuil reçoit les séries les plus proches d'une autre série du catalogue.
 
 Exemple :
 

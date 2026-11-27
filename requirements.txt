@@ -15,5 +15,6 @@ gensim==4.4.0
 
 # Développement
 pytest==9.2.0
+httpx2==2.16.2
 ruff==0.17.6
 black==26.10.1

@@ -23,11 +23,12 @@
             const [seriesList, setSeriesList] = React.useState([]);
             const [selectedSeries, setSelectedSeries] = React.useState('');
             const [rating, setRating] = React.useState('');
+            const [userId, setUserId] = React.useState('default');
 
             React.useEffect(() => {
                 const fetchSeriesList = async () => {
                     try {
-                        const response = await fetch('http://127.0.0.1:8000/series-names');
+                        const response = await fetch('http://127.0.0.1:8000/series-names?page_size=200');
                         const data = await response.json();
                         setSeriesList(data.series);
                     } catch (error) {
@@ -54,7 +55,7 @@
 
             const handleRecommendations = async () => {
                 try {
-                    const response = await fetch('http://127.0.0.1:8000/recommend?top_n=8');
+                    const response = await fetch(`http://127.0.0.1:8000/recommend?top_n=8&user_id=${encodeURIComponent(userId)}`);
                     const data = await response.json();
                     setRecommendations(data.recommendations);
                 } catch (error) {
@@ -67,7 +68,7 @@
                     const response = await fetch('http://127.0.0.1:8000/rate', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ serie_name: selectedSeries, rating: parseInt(rating) }),
+                        body: JSON.stringify({ user_id: userId, serie_name: selectedSeries, rating: parseInt(rating) }),
                     });
                     const data = await response.json();
                     alert(data.message);
@@ -78,7 +79,7 @@
 
             const fetchRatedSeries = async () => {
                 try {
-                    const response = await fetch('http://127.0.0.1:8000/rated-series');
+                    const response = await fetch(`http://127.0.0.1:8000/rated-series?page_size=200&user_id=${encodeURIComponent(userId)}`);
                     const data = await response.json();
                     setRatedSeries(data.rated_series);
                 } catch (error) {
@@ -86,9 +87,25 @@
                 }
             };
 
+            const handleDeleteRating = async (serie) => {
+                try {
+                    await fetch(`http://127.0.0.1:8000/rated-series/${encodeURIComponent(serie)}?user_id=${encodeURIComponent(userId)}`, {
+                        method: 'DELETE',
+                    });
+                    fetchRatedSeries();
+                } catch (error) {
+                    console.error("Error deleting rating:", error);
+                }
+            };
+
             return (
                 <div className="app-container">
                     <h1>Series Search and Recommendations</h1>
+
+                    <div className="user-section">
+                        <label>User :</label>
+                        <input type="text" value={userId} onChange={(e) => setUserId(e.target.value)} />
+                    </div>
 
                     <div className="search-section">
                         <label>Language :</label>
@@ -124,6 +141,9 @@
                                     <img src={`images/${result.serie}.jpg`} className="series-image" />
                                     <div>
                                         <div>{`Series: ${result.serie}`}</div>
+                                        {(result.year || result.genre) && (
+                                            <div>{[result.year, result.genre].filter(Boolean).join(' · ')}</div>
+                                        )}
                                         <div>{`Rating: ${result.score.toFixed(2)}`}</div>
                                         {result.keywords.length > 0 && (
                                             <div className="keywords">
@@ -146,7 +166,7 @@
                             {recommendations.map((serie, index) => (
                                 <li key={index}>
                                     <img src={`images/${serie}.jpg`} className="series-image" />
-                                    <div>{serie.name}</div>
+                                    <div>{serie}</div>
                                 </li>
                             ))}
                         </ul>
@@ -180,6 +200,7 @@
                                         <div>
                                             <div>{`Series: ${result.serie}`}</div>
                                             <div>{`Note: ${result.rating}`}</div>
+                                            <button onClick={() => handleDeleteRating(result.serie)}>Delete</button>
                                         </div>
                                     </li>
                                 ))
