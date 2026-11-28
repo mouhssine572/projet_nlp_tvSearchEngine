@@ -29,7 +29,7 @@ Ce projet a été réalisé pendant ma 3ᵉ année de **BUT Informatique**, parc
 | **Bairoune Mouhssine** | Alternant             |
 | **Le Duc Huy**         | Non-alternant         |
 
-Après le BUT, j'ai repris le projet pour corriger ses défauts, le fiabiliser et lui ajouter de nouvelles fonctionnalités (voir le [CHANGELOG](CHANGELOG.md)).
+Après le BUT, j'ai repris le projet pour corriger ses défauts, le fiabiliser et lui ajouter de nouvelles fonctionnalités (voir [De la SAE à aujourd'hui](#de-la-sae-à-aujourdhui) et le [CHANGELOG](CHANGELOG.md)).
 
 ## Aperçu
 
@@ -87,6 +87,68 @@ flowchart LR
 2. Les 1000 mots les plus caractéristiques de chaque série sont extraits par TF-IDF, puis transformés en vecteur par un modèle d'embeddings (`all-MiniLM-L6-v2`).
 3. La requête est transformée en vecteur de la même façon. Les séries les plus proches reçoivent en plus un bonus pour chaque mot de la requête présent dans leurs mots-clés.
 4. L'API renvoie les meilleures séries avec les mots trouvés et un extrait des dialogues.
+
+## De la SAE à aujourd'hui
+
+### La version de la SAE (janvier 2025)
+
+En binôme, nous avons construit la chaîne complète : récupération et nettoyage des sous-titres, base SQLite, extraction des mots-clés par TF-IDF, recherche par embeddings avec txtai, recommandation, API FastAPI et interface React. Le projet fonctionnait et répondait au sujet, mais avec les limites d'un projet mené en temps limité :
+
+- les embeddings étaient enregistrés avec `pickle` et rechargés à chaque requête ;
+- une seule note par série, donc les mêmes recommandations pour tout le monde ;
+- des chemins relatifs qui obligeaient à lancer l'API depuis un dossier précis ;
+- des tests cassés après une réorganisation du code, sans intégration continue pour le signaler.
+
+### La reprise (novembre 2026)
+
+J'ai repris le projet seul, en commençant par un audit de l'existant : une liste de bugs, de problèmes d'architecture et de fonctionnalités manquantes, traités ensuite un par un, avec un commit par sujet. Principaux changements :
+
+| Avant (SAE)                                | Après la reprise                                                   |
+|--------------------------------------------|--------------------------------------------------------------------|
+| Plusieurs bugs bloquants (import manquant, mauvais nom de colonne, crash sur une langue inconnue) | Bugs corrigés et couverts par des tests                            |
+| Scripts liés par des `sys.path.append`     | Package Python installable (`pyproject.toml`), configuration centralisée |
+| Embeddings en `pickle`, rechargés à chaque requête | Format natif de txtai, chargés une fois au démarrage de l'API      |
+| Une note par série                         | Utilisateurs et notes dans des tables dédiées, recommandations personnalisées |
+| Requête découpée sur les virgules uniquement | Détection de la langue, accents, mots vides, lemmatisation        |
+| Résultats sans justification               | Mots-clés trouvés et extrait des dialogues pour chaque résultat    |
+| Pertinence jamais mesurée                  | 35 requêtes annotées, précision et succès à k                      |
+| React chargé avec Babel dans le navigateur | Interface servie par l'API, version Vite, version mobile           |
+| Aucun outillage                            | pytest (~80 % de couverture), ruff, black, pre-commit, GitHub Actions, Docker |
+
+## Ce que ce projet m'a appris
+
+### Pendant la SAE
+
+- **Les données réelles ne sont jamais propres.** Les sous-titres arrivaient dans des archives parfois corrompues, avec des encodages qui variaient d'un fichier à l'autre et sans indication fiable de leur langue. La préparation des données a représenté une grande partie du travail. C'est le cœur du parcours AGED, et ce projet me l'a fait vivre sur un vrai jeu de données.
+- **Le traitement automatique du langage.** Tokenisation, mots vides, lemmatisation, TF-IDF : j'ai compris pourquoi chaque étape existe en voyant ce qui se passe sans elle. J'ai aussi découvert la différence entre une recherche *lexicale* (les mêmes mots) et une recherche *sémantique* (le même sens) grâce aux embeddings et à la similarité cosinus.
+- **Concevoir une application complète.** Base de données, logique métier, API REST, interface : le projet m'a obligé à réfléchir à la façon dont ces couches communiquent et à ce que chacune doit renvoyer à la suivante.
+- **Travailler à deux sur le même code.** Se répartir les modules, fusionner nos modifications avec Git, se mettre d'accord sur les noms et les formats de données.
+
+### Pendant la reprise
+
+- **Relire son propre code avec un œil critique.** Certains défauts ne se voyaient pas pendant la SAE : une erreur de recherche transformée en `NameError` à cause d'un import manquant, des tests qui ne lançaient plus rien. Faire un audit avant de coder m'a permis de prioriser plutôt que de corriger au hasard.
+- **Structurer un projet Python qui dure.** Package installable, configuration par variables d'environnement, `logging` au lieu de `print`, annotations de type, exceptions précises plutôt que des `except Exception` qui masquent les erreurs.
+- **Penser à la sécurité dès la conception.** Charger un fichier `pickle` peut exécuter du code arbitraire, et un nom de colonne inséré dans une requête SQL doit être vérifié. J'ai remplacé le premier et ajouté une liste blanche pour le second, ainsi qu'une validation des entrées de l'API avec Pydantic.
+- **Mesurer avant d'optimiser.** Avant la reprise, je n'avais aucun moyen de savoir si une modification améliorait la recherche. Avec un jeu de requêtes annotées et la précision à k, j'ai pu comparer deux méthodes d'indexation sur des chiffres plutôt que sur une impression.
+- **Faire évoluer un modèle de données sans perdre l'existant.** Passer d'une colonne de note unique à des tables `users` et `ratings` demandait de migrer les anciennes notes automatiquement au démarrage.
+- **L'outillage d'un projet professionnel.** Tests automatisés et couverture, lint et formatage, intégration continue à chaque push, image Docker : ces outils m'ont fait gagner du temps dès qu'il a fallu modifier du code existant sans rien casser.
+
+### Les compétences du BUT mobilisées
+
+| Compétence du BUT Informatique | Dans ce projet |
+|--------------------------------|----------------|
+| Réaliser un développement d'application | API FastAPI, moteur de recherche, interface React |
+| Optimiser des applications | Embeddings chargés une seule fois, recommandations calculées à partir d'un dictionnaire, évaluation de la pertinence |
+| Administrer des systèmes informatiques | Image Docker, `docker-compose`, configuration par variables d'environnement |
+| Gérer des données de l'information | Pipeline de nettoyage, base SQLite, modèle utilisateurs / notes, migration |
+| Conduire un projet | Audit, priorisation, CHANGELOG, un commit par sujet |
+| Travailler dans une équipe informatique | Travail en binôme pendant la SAE, Git, intégration continue |
+
+### Pistes d'amélioration
+
+- Utiliser un modèle d'embeddings multilingue : `all-MiniLM-L6-v2` est entraîné surtout sur de l'anglais, ce qui pénalise les requêtes en français.
+- Fiabiliser la détection de la langue sur les requêtes très courtes, où langdetect se trompe parfois.
+- Mesurer la pertinence sur un plus grand nombre de requêtes et de séries.
 
 ## Architecture
 
