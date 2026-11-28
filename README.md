@@ -1,19 +1,60 @@
-# TV Search Engine
+<p align="center">
+  <img src="assets/readme/banniere.jpg" alt="TV Search Engine" width="100%">
+</p>
 
-Moteur de recherche et de recommandation de séries TV basé sur l'analyse de leurs **sous-titres**.
+<h1 align="center">TV Search Engine</h1>
 
-L'utilisateur saisit des mots-clés (en français ou en anglais) et l'application retrouve les séries dont les dialogues correspondent le mieux à la requête. Il peut aussi noter les séries pour obtenir des recommandations personnalisées.
+<p align="center">
+  Moteur de recherche et de recommandation de séries TV basé sur l'analyse de leurs <b>sous-titres</b>.
+</p>
 
-Projet réalisé dans le cadre de la SAE S5.
+<p align="center">
+  <a href="https://github.com/mouhssine572/tvSearchEngine/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mouhssine572/tvSearchEngine/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white">
+  <img alt="React" src="https://img.shields.io/badge/interface-React-61DAFB?logo=react&logoColor=black">
+  <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-green">
+</p>
 
-## Auteurs
+Vous cherchez la série où un professeur de chimie se met à fabriquer de la drogue, mais le titre vous échappe ? Tapez `drug dealer chemistry teacher` et l'application retrouve *Breaking Bad*. Elle ne compare pas votre requête à un résumé : elle la compare aux **dialogues** de chaque série, en français ou en anglais.
 
-- **Bairoune Mouhssine** — Alternant
-- **Le Duc Huy** — Non-alternant
+Vous pouvez aussi noter les séries que vous avez vues pour recevoir des recommandations basées sur vos goûts.
+
+## Contexte
+
+Ce projet a été réalisé pendant ma 3ᵉ année de **BUT Informatique**, parcours **AGED** (Administration, gestion et exploitation des données), à l'**IUT Paul Sabatier** de Toulouse, dans le cadre de la SAE du semestre 5 (janvier 2025).
+
+| Auteur                | Statut pendant la SAE |
+|-----------------------|-----------------------|
+| **Bairoune Mouhssine** | Alternant             |
+| **Le Duc Huy**         | Non-alternant         |
+
+Après le BUT, j'ai repris le projet pour corriger ses défauts, le fiabiliser et lui ajouter de nouvelles fonctionnalités (voir le [CHANGELOG](CHANGELOG.md)).
+
+## Aperçu
+
+**Recherche en français**. Chaque résultat affiche les mots-clés de la requête trouvés dans la série et un extrait des dialogues qui justifie le résultat :
+
+![Recherche en français](assets/readme/recherche-fr.jpg)
+
+**Recherche en anglais**. Le score combine la similarité sémantique et un bonus pour chaque mot-clé trouvé :
+
+![Recherche en anglais](assets/readme/recherche-en.jpg)
+
+<table>
+  <tr>
+    <td width="62%"><b>Notes</b>. Chaque utilisateur note les séries de 1 à 10 :<br><br><img src="assets/readme/notes.jpg" alt="Notes de l'utilisateur"></td>
+    <td width="38%"><b>Version mobile</b><br><br><img src="assets/readme/mobile.jpg" alt="Interface sur mobile"></td>
+  </tr>
+</table>
+
+**Recommandations**. Les séries proches de celles que l'utilisateur a notées 7/10 ou plus. Les séries qu'il a déjà notées sont exclues :
+
+![Recommandations](assets/readme/recommandations.jpg)
 
 ## Fonctionnalités
 
-- **Recherche sémantique** : recherche par mots-clés en FR ou EN, basée sur des embeddings [txtai](https://github.com/neuml/txtai) combinés à un bonus de correspondance exacte des mots-clés. La requête est normalisée (minuscules, accents, mots vides) et sa langue peut être détectée automatiquement ; le nombre de résultats (3 par défaut) et le bonus sont paramétrables.
+- **Recherche sémantique** : recherche par mots-clés en FR ou EN, basée sur des embeddings [txtai](https://github.com/neuml/txtai) combinés à un bonus de correspondance exacte des mots-clés. La requête est normalisée (minuscules, accents, mots vides, lemmes) et sa langue peut être détectée automatiquement. Le nombre de résultats (3 par défaut) et le bonus sont paramétrables.
 - **Explicabilité** : chaque résultat indique les mots-clés trouvés et un extrait des sous-titres.
 - **Extraction de mots-clés** : les 1000 termes les plus caractéristiques de chaque série sont extraits par TF-IDF.
 - **Notation multi-utilisateurs** : chaque utilisateur peut noter les séries de 1 à 10, modifier ou supprimer ses notes.
@@ -21,6 +62,31 @@ Projet réalisé dans le cadre de la SAE S5.
 - **Métadonnées** : année de première diffusion et genres, récupérés depuis TMDB et renvoyés avec les résultats de recherche.
 - **Interface web** : page React servie par l'API FastAPI, utilisable sur mobile, et une version Vite dans `frontend/`.
 - **Docker** : image de l'API et `docker-compose` avec un volume pour les données.
+
+## Comment ça marche
+
+```mermaid
+flowchart LR
+    subgraph Préparation["Préparation des données (une fois)"]
+        A[Archives de<br>sous-titres .srt] --> B[Nettoyage<br>encodage, langue,<br>balises HTML]
+        B --> C[(SQLite)]
+        C --> D[Mots vides,<br>lemmatisation]
+        D --> E[Mots-clés<br>TF-IDF]
+        E --> F[Embeddings<br>txtai]
+    end
+    subgraph Recherche["À chaque requête"]
+        Q[Requête] --> N[Langue, mots vides,<br>lemmes]
+        N --> S[Similarité<br>+ bonus mots-clés]
+        F --> S
+        S --> R[Top N séries<br>+ extraits]
+    end
+    R --> API[API FastAPI] --> UI[Interface React]
+```
+
+1. Les sous-titres de chaque série sont nettoyés et regroupés par langue dans une base SQLite.
+2. Les 1000 mots les plus caractéristiques de chaque série sont extraits par TF-IDF, puis transformés en vecteur par un modèle d'embeddings (`all-MiniLM-L6-v2`).
+3. La requête est transformée en vecteur de la même façon. Les séries les plus proches reçoivent en plus un bonus pour chaque mot de la requête présent dans leurs mots-clés.
+4. L'API renvoie les meilleures séries avec les mots trouvés et un extrait des dialogues.
 
 ## Architecture
 
