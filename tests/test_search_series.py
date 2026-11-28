@@ -94,3 +94,17 @@ def test_search_series_index_d_extraits_garde_le_meilleur_score():
         "x", DB_PATH, "serie_nom", "serie_kw_fr", "unused", embeddings, ROWS, lang="fr", keyword_bonus=0
     )
     assert [(result.serie, result.score) for result in results] == [("thevampirediaries", 0.9), ("dexter", 0.6)]
+
+
+def test_search_series_mots_cles_lemmatises():
+    # "vampires" (pluriel) correspond au mot-clé "vampire" grâce à la lemmatisation
+    results, _ = run_search("vampires", lang="fr")
+    assert results[0].serie == "thevampirediaries"
+    assert results[0].keywords == ["vampire"]
+
+
+def test_search_series_embeddings_absents():
+    import pytest
+
+    with pytest.raises(RuntimeError):
+        search_series("x", DB_PATH, "serie_nom", "serie_kw_fr", "unused", object(), ROWS)

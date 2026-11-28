@@ -12,7 +12,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu \
     && pip install -r requirements.txt \
-    && python -m nltk.downloader -d "$NLTK_DATA" stopwords
+    && python -m nltk.downloader -d "$NLTK_DATA" stopwords wordnet
 
 COPY pyproject.toml ./
 COPY src ./src

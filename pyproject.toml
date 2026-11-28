@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]  # 77 : licence déclarée par une chaîne SPDX (PEP 639)
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,22 +8,22 @@ version = "0.2.0"
 license = "MIT"
 description = "Moteur de recherche et de recommandation de séries TV basé sur leurs sous-titres"
 requires-python = ">=3.10"
+# Versions minimales ; les versions testées sont figées dans requirements.txt
+# (txtai installe aussi torch, transformers et faiss-cpu)
 dependencies = [
-    "pysrt",
-    "charset-normalizer",
-    "nltk",
-    "langdetect",
-    "scikit-learn",
-    "numpy",
-    "txtai",
-    "fastapi",
-    "uvicorn",
-    "colorama",
-    "gensim",
+    "pysrt>=1.1",
+    "charset-normalizer>=3.0",
+    "nltk>=3.9",
+    "langdetect>=1.0.9",
+    "scikit-learn>=1.5",
+    "numpy>=2.0",
+    "txtai>=8.0",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-cov", "httpx2", "ruff", "black"]
+dev = ["pytest", "pytest-cov", "httpx2", "ruff", "black", "pre-commit"]
 
 [tool.setuptools.packages.find]
 include = ["src*"]

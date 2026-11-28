@@ -90,14 +90,32 @@ Les versions des dépendances sont fixées dans `requirements.txt` (exécution) 
 Les données ne sont pas versionnées. Placez les archives de sous-titres dans `data/subtitles/` (un dossier par série), puis :
 
 ```bash
+# Depuis la racine du projet
 # 1. Construire la base SQLite à partir des sous-titres (long)
-cd src/data_cleaning
-python database_prep.py
+python -m src.data_cleaning.database_prep
 
-# 2. Extraire les mots-clés (régler la langue en tête du fichier)
-cd ../search_engine
-python extract_key_words.py
+# 2. Retirer les mots vides et lemmatiser les sous-titres
+python -m src.data_cleaning.database_clean
+
+# 3. Extraire les mots-clés TF-IDF de chaque langue
+python -m src.search_engine.extract_key_words --lang fr
+python -m src.search_engine.extract_key_words --lang en
+
+# Facultatif : petite base de test à partir de quelques séries
+python -m src.data_cleaning.database_test_prep --out tests/test_series.db
 ```
+
+Chaque script accepte `--help`, et `--db` pour utiliser une autre base.
+
+### Variables d'environnement
+
+| Variable                | Rôle                                                   | Défaut                 |
+|-------------------------|--------------------------------------------------------|------------------------|
+| `DB_PATH`               | base SQLite utilisée par l'API et les scripts          | `data/subtitleData.db` |
+| `EMBEDDINGS_DIR`        | dossier des index txtai                                | `data/`                |
+| `TVSEARCH_INDEX_METHOD` | méthode d'indexation de la recherche (`keywords`, `excerpts`) | `keywords`      |
+| `TVSEARCH_FRONTEND_DIR` | dossier de l'interface servie par l'API                | `src/API/static`       |
+| `TMDB_API_KEY`          | clé de l'API TMDB (script des métadonnées)             | —                      |
 
 ### Métadonnées depuis TMDB
 
@@ -191,8 +209,9 @@ TMDB_API_KEY=<clé> docker compose run --rm metadata
 ### Recherche en ligne de commande
 
 ```bash
-cd src/search_engine
-python search_engine.py
+python -m src.search_engine.search_engine "vampire nuit"           # langue détectée automatiquement
+python -m src.search_engine.search_engine "vampire" --lang en --top-n 5
+python -m src.recom_engine.prog_recom_example --user default        # recommandations d'un utilisateur
 ```
 
 ## Endpoints de l'API

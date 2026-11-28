@@ -1,4 +1,11 @@
-"""Chemins centralisés du projet, résolus à partir de l'emplacement de ce fichier."""
+"""
+Chemins et paramètres centralisés du projet.
+
+Les chemins sont résolus à partir de l'emplacement de ce fichier, ce qui permet de lancer les scripts
+depuis n'importe quel dossier. Ils peuvent être changés avec des variables d'environnement :
+- DB_PATH : base SQLite (par défaut data/subtitleData.db) ;
+- EMBEDDINGS_DIR : dossier des index txtai (par défaut data/).
+"""
 
 import os
 from pathlib import Path
@@ -7,14 +14,15 @@ SRC_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SRC_DIR.parent
 DATA_DIR = PROJECT_ROOT / "data"
 
-DB_PATH = DATA_DIR / "subtitleData.db"
+DB_PATH = Path(os.environ.get("DB_PATH") or DATA_DIR / "subtitleData.db")
 TEST_DB_PATH = DATA_DIR / "test_series.db"
 SUBTITLES_DIR = DATA_DIR / "subtitles"
 
 # Dossiers des index txtai (générés au premier lancement, non versionnés)
+EMBEDDINGS_DIR = Path(os.environ.get("EMBEDDINGS_DIR") or DATA_DIR)
 EMBEDDINGS_PATHS = {
-    "fr": DATA_DIR / "embeddings_keywords_fr",
-    "en": DATA_DIR / "embeddings_keywords_en",
+    "fr": EMBEDDINGS_DIR / "embeddings_keywords_fr",
+    "en": EMBEDDINGS_DIR / "embeddings_keywords_en",
 }
 
 # Paramètres par défaut de la recherche
@@ -27,8 +35,8 @@ INDEX_METHOD = os.environ.get("TVSEARCH_INDEX_METHOD", "keywords")
 EXCERPT_WORDS = 100  # nombre de mots par extrait
 EXCERPTS_PER_SERIES = 50  # nombre maximal d'extraits indexés par série
 EXCERPT_EMBEDDINGS_PATHS = {
-    "fr": DATA_DIR / "embeddings_excerpts_fr",
-    "en": DATA_DIR / "embeddings_excerpts_en",
+    "fr": EMBEDDINGS_DIR / "embeddings_excerpts_fr",
+    "en": EMBEDDINGS_DIR / "embeddings_excerpts_en",
 }
 
 # Recommandations : une série est considérée comme appréciée à partir de cette note (sur 10)

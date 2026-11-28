@@ -1,20 +1,35 @@
+"""
+Extrait les mots-clés TF-IDF des sous-titres et les enregistre dans la base.
+
+Usage (depuis la racine du projet) : python -m src.search_engine.extract_key_words --lang fr|en [--top-k N]
+"""
+
+import argparse
 import logging
 
-import key_words_functions
+from src.config import DB_PATH
+from src.search_engine import key_words_functions
 
-language = "french"  # "french" or "english"
-subtitle_column = "serie_sub_fr"  # "serie_sub_fr" or "serie_sub_en"
-keyword_column = "serie_kw_fr"  # "serie_kw_fr" or "serie_kw_en"
+STOPWORDS_LANGUAGE = {"fr": "french", "en": "english"}
 
-# Example usage
-if __name__ == "__main__":
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Extrait les mots-clés TF-IDF des sous-titres.")
+    parser.add_argument("--lang", choices=["fr", "en"], required=True, help="langue des sous-titres")
+    parser.add_argument("--top-k", type=int, default=1000, help="nombre de mots-clés par série")
+    parser.add_argument("--db", default=DB_PATH, help="base SQLite (défaut : %(default)s)")
+    args = parser.parse_args()
+
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    db_path = "../../data/subtitleData.db"
-    stop_words = key_words_functions.download_stopwords("french")
+    stop_words = key_words_functions.download_stopwords(STOPWORDS_LANGUAGE[args.lang])
     key_words_functions.process_subtitles_to_keywords(
-        db_path=db_path,
+        db_path=args.db,
         stop_words=stop_words,
-        subtitle_column=subtitle_column,
-        keyword_column=keyword_column,
-        top_k=1000,
+        subtitle_column=f"serie_sub_{args.lang}",
+        keyword_column=f"serie_kw_{args.lang}",
+        top_k=args.top_k,
     )
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,28 @@
+# Lint et formatage avant chaque commit, avec les versions de ruff et black de requirements-dev.txt.
+# Installation : pip install -r requirements-dev.txt && pre-commit install
+# Lancement manuel sur tout le dépôt : pre-commit run --all-files
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: ^frontend/package-lock\.json$
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=1000"]
+
+  # Hooks locaux : ils utilisent ruff et black installés dans l'environnement (mêmes versions que la CI)
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff
+        entry: ruff check --fix
+        language: system
+        types: [python]
+      - id: black
+        name: black
+        entry: black
+        language: system
+        types: [python]

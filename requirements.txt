@@ -10,5 +10,3 @@ torch==2.15.0
 transformers==4.47.1
 fastapi==0.165.0
 uvicorn==0.54.0
-colorama==0.4.6
-gensim==4.4.0

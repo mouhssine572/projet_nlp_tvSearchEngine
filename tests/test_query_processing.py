@@ -94,3 +94,19 @@ def test_extract_excerpt_mot_absent():
 
 def test_extract_excerpt_mot_entier():
     assert extract_excerpt("vampires partout", ["vampire"]) is None
+
+
+# --- Lemmatisation ---
+
+
+def test_query_keyword_forms_contient_mots_et_lemmes():
+    from src.search_engine.query_processing import query_keyword_forms
+
+    assert query_keyword_forms(["Vampires", "épées"]) >= {"vampires", "vampire", "epees"}
+
+
+def test_lemmatize_word_sans_wordnet(monkeypatch):
+    from src.search_engine import query_processing
+
+    monkeypatch.setattr(query_processing, "get_lemmatizer", lambda: None)
+    assert query_processing.lemmatize_word("vampires") == "vampires"

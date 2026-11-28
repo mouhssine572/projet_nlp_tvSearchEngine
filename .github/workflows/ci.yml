@@ -34,7 +34,7 @@ jobs:
           pip install -r requirements-dev.txt
           pip install -e . --no-deps
       - name: Télécharger les ressources NLTK
-        run: python -m nltk.downloader stopwords wordnet omw-1.4 averaged_perceptron_tagger punkt
+        run: python -m nltk.downloader stopwords wordnet
       - name: Pytest avec couverture
         run: pytest --cov --cov-report=term-missing --cov-report=xml
       - name: Résumé de la couverture

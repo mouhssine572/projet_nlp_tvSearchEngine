@@ -10,10 +10,13 @@ from src import utile
 logger = logging.getLogger(__name__)
 
 
-# Function to download stopwords
-def download_stopwords(language):
-    nltk.download("stopwords")
-    return stopwords.words(language)
+# Function to get the stopwords of a language ("french" or "english"), downloaded only if missing
+def download_stopwords(language: str) -> list[str]:
+    try:
+        return stopwords.words(language)
+    except LookupError:
+        nltk.download("stopwords", quiet=True)
+        return stopwords.words(language)
 
 
 # Function to compute TF-IDF scores and retrieve relevant terms

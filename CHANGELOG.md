@@ -3,6 +3,28 @@
 Les changements notables du projet sont listés dans ce fichier.
 Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [Non publié]
+
+### Ajouté
+
+- Lemmatisation des mots de la requête (WordNet, comme les sous-titres) pour le bonus des mots-clés : `vampires` correspond au mot-clé `vampire`.
+- Variables d'environnement `DB_PATH` et `EMBEDDINGS_DIR`.
+- Configuration pre-commit (ruff, black et vérifications de base).
+- Tests du pipeline de données (`tests/test_data_cleaning.py`) et du gestionnaire d'erreurs de l'API.
+
+### Modifié
+
+- `src/data_cleaning` devient un package : imports `src.…` au lieu de `sys.path`, scripts lancés avec `python -m` et options `--db`, `--subtitles`, `--out`. Les scripts de recherche, d'extraction des mots-clés et de recommandation en ligne de commande utilisent aussi `src/config.py`.
+- `LanguageClassifier.py` renommé en `language_detection.py`. C'est désormais la seule implémentation de `detect_file_language`, réutilisée par `subtitle_cleaning`, qui détecte la langue sur le texte nettoyé.
+- Les ressources NLTK sont téléchargées à la demande et non plus à l'import de `text_preprocessing`.
+- Erreurs : `search_series` ne dépend plus de FastAPI et ne masque plus les exceptions. L'API remplace les `except Exception` de chaque route par un gestionnaire commun (`RuntimeError`, `sqlite3.Error` → 500 avec un message). Une requête vide est refusée (422).
+- Dépendances : `colorama` et `gensim` (inutilisées) retirées, versions minimales dans `pyproject.toml`, setuptools ≥ 77.
+
+### Corrigé
+
+- Pipeline de données : la colonne `serie_name` devient `serie_nom` comme dans le reste du projet. `database_clean` appelait une fonction inexistante (`nettoyer_texte`). `database_builder` réutilisait les sous-titres de la série précédente quand un fichier manquait, et le préfixe `fr: ` / `en: ` n'est plus ajouté aux sous-titres regroupés.
+- `prog_recom_example.py` construisait l'index de mots-clés à partir des sous-titres complets (`serie_sub_fr`).
+
 ## [0.2.0] — 2026-11-27
 
 Reprise du projet après la SAE : fiabilisation, nouvelles fonctionnalités et outillage.

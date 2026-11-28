@@ -62,6 +62,17 @@ def test_search(client):
 def test_search_requete_invalide(client):
     assert client.post("/search", json={"lang": "en"}).status_code == 422
     assert client.post("/search", json={"query": "x", "lang": "de"}).status_code == 422
+    assert client.post("/search", json={"query": "", "lang": "en"}).status_code == 422
+
+
+def test_erreur_serveur_renvoie_un_message(client, monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError("index cassé")
+
+    monkeypatch.setattr(web_services, "search_series", broken)
+    response = client.post("/search", json={"query": "vampire", "lang": "en"})
+    assert response.status_code == 500
+    assert response.json()["detail"] == "RuntimeError: index cassé"
 
 
 # --- Notes multi-utilisateurs ---

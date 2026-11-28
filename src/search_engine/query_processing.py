@@ -1,3 +1,4 @@
+import logging
 import re
 import unicodedata
 from functools import cache
@@ -5,6 +6,9 @@ from typing import Literal
 
 import nltk
 from langdetect import DetectorFactory, LangDetectException, detect_langs
+from nltk.stem import WordNetLemmatizer
+
+logger = logging.getLogger(__name__)
 
 Lang = Literal["fr", "en"]
 
@@ -52,6 +56,43 @@ def get_stopwords(lang: Lang) -> frozenset[str]:
         nltk.download("stopwords", quiet=True)
         words = nltk.corpus.stopwords.words(STOPWORDS_CORPUS[lang])
     return frozenset(normalize_word(word) for word in words)
+
+
+@cache
+def get_lemmatizer() -> WordNetLemmatizer | None:
+    """
+    Lemmatiseur WordNet, celui utilisé pour préparer les sous-titres (WordNet est téléchargé au premier
+    appel si besoin). Renvoie None si WordNet n'est pas disponible : la requête n'est alors pas lemmatisée.
+    """
+    lemmatizer = WordNetLemmatizer()
+    try:
+        lemmatizer.lemmatize("series")
+    except LookupError:
+        nltk.download("wordnet", quiet=True)
+        try:
+            lemmatizer.lemmatize("series")
+        except LookupError:
+            logger.warning("WordNet is not available: the query words will not be lemmatized")
+            return None
+    return lemmatizer
+
+
+def lemmatize_word(word: str) -> str:
+    """Lemme du mot ('vampires' -> 'vampire'), ou le mot lui-même si WordNet n'est pas disponible."""
+    lemmatizer = get_lemmatizer()
+    return lemmatizer.lemmatize(word) if lemmatizer else word
+
+
+def query_keyword_forms(tokens: list[str]) -> set[str]:
+    """
+    Formes normalisées des mots de la requête comparées aux mots-clés des séries : chaque mot et son lemme
+    (les sous-titres ont été lemmatisés avant l'extraction des mots-clés).
+    """
+    forms = set()
+    for token in tokens:
+        forms.add(normalize_word(token))
+        forms.add(normalize_word(lemmatize_word(token.lower())))
+    return forms
 
 
 def remove_stopwords(tokens: list[str], lang: Lang) -> list[str]:

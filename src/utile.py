@@ -35,13 +35,8 @@ def connect_to_database(db_path: StrPath) -> sqlite3.Connection:
 # Fonction pour obtenir touts les series
 def print_all_series_names(db_path: StrPath) -> list[str]:
     conn = connect_to_database(db_path)
-    cursor = conn.cursor()
     try:
-        cursor.execute("SELECT serie_nom FROM series;")
-        series = cursor.fetchall()
-        return [serie[0] for serie in series]
-    except Exception as e:
-        raise Exception(f"Error fetching series names: {e}") from e
+        return [serie[0] for serie in conn.execute("SELECT serie_nom FROM series;").fetchall()]
     finally:
         conn.close()
 

@@ -1,23 +1,31 @@
-import logging
+"""
+Recommandations pour un utilisateur, en ligne de commande.
 
-import prog_recom
+Usage (depuis la racine du projet) : python -m src.recom_engine.prog_recom_example [--user ID] [--top-n N]
+"""
 
-logger = logging.getLogger(__name__)
+import argparse
+
+from src.config import DB_PATH, EMBEDDINGS_PATHS
+from src.recom_engine.prog_recom import recommend_related_series
+from src.recom_engine.series_rating import DEFAULT_USER
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Recommande des séries à un utilisateur.")
+    parser.add_argument("--user", default=DEFAULT_USER, help="identifiant de l'utilisateur")
+    parser.add_argument("--top-n", type=int, default=10, help="nombre de recommandations")
+    parser.add_argument("--db", default=DB_PATH, help="base SQLite (défaut : %(default)s)")
+    args = parser.parse_args()
+
+    # Same index as the API: English keywords (the keyword column must match the index folder)
+    recommendations = recommend_related_series(
+        args.db, "serie_nom", "serie_kw_en", EMBEDDINGS_PATHS["en"], args.top_n, user_id=args.user
+    )
+    print(f"Top recommendations for {args.user}:")
+    for series_name, score in recommendations:
+        print(f"Series: {series_name} | Score: {score:.2f}")
+
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
-    db_path = "../../data/subtitleData.db"
-    name_column = "serie_nom"
-    subtitle_column = "serie_sub_fr"
-    index_path = "../../data/embeddings_keywords_fr"
-    top_n = 10
-
-    try:
-        recommendations = prog_recom.recommend_related_series(
-            db_path, name_column, subtitle_column, index_path, top_n, user_id="default"
-        )
-        print("Top recommendations:")
-        for series_name, score in recommendations:
-            print(f"Series: {series_name} | Score: {score:.2f}")
-    except Exception as e:
-        logger.error("An error occurred during recommendation: %s", e)
+    main()

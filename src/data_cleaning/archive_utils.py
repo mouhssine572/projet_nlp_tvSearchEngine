@@ -1,15 +1,18 @@
+"""Décompression des archives de sous-titres."""
+
 import logging
 import os
 import zipfile
 
+from src.utile import StrPath
+
 logger = logging.getLogger(__name__)
 
 
-def unzip_all_folder(folder_path):
+def unzip_all_folder(folder_path: StrPath) -> list[str]:
     """
-    This function extracts the zipped files in the folder located at folder_path. It is used to decompress the srt files
-    compressed in each series folder.
-    The function unzip_all_folder returns a list of files that could not be unzipped.
+    Extrait toutes les archives .zip trouvées dans folder_path et ses sous-dossiers (une archive par
+    série contient ses fichiers .srt). Renvoie la liste des archives qui n'ont pas pu être décompressées.
     """
     bad_zip_files = []
     for root, _dirs, files in os.walk(folder_path):
@@ -25,13 +28,11 @@ def unzip_all_folder(folder_path):
     return bad_zip_files
 
 
-def delete_txt_files(folder_path):
-    """
-    This function deletes all text files (.txt, .text) in the specified folder and its subfolders.
-    """
+def delete_txt_files(folder_path: StrPath) -> None:
+    """Supprime tous les fichiers texte (.txt, .text) de folder_path et de ses sous-dossiers."""
     for root, _dirs, files in os.walk(folder_path):
         for file in files:
-            if file.endswith((".txt", ".text")):  # Use a tuple for multiple extensions
-                file_path = os.path.join(root, file)  # Construct the full file path
-                os.remove(file_path)  # Delete the file
+            if file.endswith((".txt", ".text")):
+                file_path = os.path.join(root, file)
+                os.remove(file_path)
                 logger.info("The file %s has been deleted.", file_path)

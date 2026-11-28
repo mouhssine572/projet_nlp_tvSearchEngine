@@ -57,28 +57,25 @@ def recommend_related_series(
     min_rating: float = RECOMMEND_MIN_RATING,
 ) -> list[tuple[str, float]]:
     """Renvoie les `top_n` séries recommandées à l'utilisateur, triées par score décroissant."""
-    try:
-        if embeddings is None or rows is None:
-            embeddings, rows = utile.load_or_create_embeddings(db_path, name_column, subtitle_column, index_path)
+    if embeddings is None or rows is None:
+        embeddings, rows = utile.load_or_create_embeddings(db_path, name_column, subtitle_column, index_path)
 
-        if embeddings is None:
-            raise Exception("Embeddings are not properly initialized or loaded.")
+    if embeddings is None:
+        raise RuntimeError("Embeddings are not properly initialized or loaded.")
 
-        series_index = {row[0]: idx for idx, row in enumerate(rows)}  # Map serie_nom -> index
-        ratings = {
-            series_index[name]: rating
-            for name, rating in fetch_rated_series(db_path, user_id).items()
-            if name in series_index
-        }
-        liked = {idx: rating for idx, rating in ratings.items() if rating >= min_rating}
-        excluded = set(ratings)  # series already rated by the user
+    series_index = {row[0]: idx for idx, row in enumerate(rows)}  # Map serie_nom -> index
+    ratings = {
+        series_index[name]: rating
+        for name, rating in fetch_rated_series(db_path, user_id).items()
+        if name in series_index
+    }
+    liked = {idx: rating for idx, rating in ratings.items() if rating >= min_rating}
+    excluded = set(ratings)  # series already rated by the user
 
-        if liked:
-            scores = score_from_liked_series(embeddings, rows, liked, excluded)
-        else:
-            scores = score_from_catalog(embeddings, rows, excluded)
+    if liked:
+        scores = score_from_liked_series(embeddings, rows, liked, excluded)
+    else:
+        scores = score_from_catalog(embeddings, rows, excluded)
 
-        ranked = sorted(scores.items(), key=lambda item: item[1], reverse=True)
-        return [(rows[idx][0], float(score)) for idx, score in ranked[:top_n]]
-    except Exception as e:
-        raise Exception(f"Error during recommendation: {e}") from e
+    ranked = sorted(scores.items(), key=lambda item: item[1], reverse=True)
+    return [(rows[idx][0], float(score)) for idx, score in ranked[:top_n]]
